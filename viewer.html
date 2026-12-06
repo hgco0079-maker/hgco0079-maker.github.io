@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=6, user-scalable=yes">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>عارض الملفات</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
@@ -26,7 +26,9 @@
     background: var(--bg); color: var(--fg); cursor: pointer; }
   .btn.main { background: var(--accent); color: var(--accent-fg); font-size: 13px; font-weight: 600; }
   .btn:active { transform: scale(.96); }
-  #wrap { overflow: auto; height: calc(100% - 50px); -webkit-overflow-scrolling: touch; direction: ltr; }
+  #wrap { overflow: auto; height: calc(100% - 50px); -webkit-overflow-scrolling: touch; direction: ltr;
+    touch-action: pan-x pan-y; overscroll-behavior: contain; }
+  #pages { will-change: transform; }
   #pages { padding: 12px 8px 40px; display: flex; flex-direction: column; align-items: center; gap: 18px;
     width: max-content; min-width: 100%; }
   .page { background: var(--page); box-shadow: 0 1px 6px rgba(0,0,0,.18); position: relative; max-width: none; }
@@ -50,7 +52,10 @@
 
 <script type="module">
 const tg = window.Telegram && window.Telegram.WebApp;
-if (tg) { tg.ready(); tg.expand(); }
+if (tg) {
+  tg.ready(); tg.expand();
+  try { tg.disableVerticalSwipes && tg.disableVerticalSwipes(); } catch (e) {}  // السكرول لتحت مايقفلش العارض
+}
 const q = new URLSearchParams(location.search);
 const src = q.get("src"), name = q.get("name") || "ملف";
 const $ = (id) => document.getElementById(id);
@@ -172,27 +177,68 @@ function updatePg() {
   for (const b of pagesEl.children) { if (b.offsetTop <= mid) cur = +b.dataset.n; else break; }
   $("pg").textContent = cur + " / " + pdf.numPages;
 }
-function setZoom(z) {
+// التكبير: focal = النقطة اللي تفضل ثابتة تحت صوابعك (إحداثيات الشاشة). من غيرها: نص الشاشة.
+function setZoom(z, fx, fy) {
   z = Math.max(0.5, Math.min(z, 5));
   if (Math.abs(z - zoom) < 0.001) return;
-  const rel = wrap.scrollTop / Math.max(wrap.scrollHeight, 1);
+  const r = wrap.getBoundingClientRect();
+  if (fx === undefined) { fx = r.left + wrap.clientWidth / 2; fy = r.top + wrap.clientHeight / 2; }
+  const cx = fx - r.left + wrap.scrollLeft, cy = fy - r.top + wrap.scrollTop;  // النقطة جوه المحتوى
+  const k = z / zoom;
   zoom = z;
   if (kind === "pdf") {
     layoutPdf();
     rendered.clear();
     pagesEl.querySelectorAll(".page").forEach((b) => { observer.unobserve(b); observer.observe(b); });
   } else if (kind === "img") layoutImage();
-  wrap.scrollTop = rel * wrap.scrollHeight;
-  wrap.scrollLeft = (wrap.scrollWidth - wrap.clientWidth) / 2;  // التكبير من نص الصفحة
+  wrap.scrollLeft = cx * k - (fx - r.left);
+  wrap.scrollTop = cy * k - (fy - r.top);
+  if (kind === "pdf") updatePg();
 }
-// دبل تاب: تكبير / رجوع لعرض الشاشة
-let lastTap = 0;
+
+// التكبير بصباعين: معاينة سريعة (transform) أثناء الحركة، وبعد ما ترفع صوابعك الصفحات تترسم من جديد بوضوح
+let pinch = null, lastTap = 0;
+const dist = (t) => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
+wrap.addEventListener("touchstart", (e) => {
+  if (e.touches.length === 2) {
+    e.preventDefault();
+    const pr = pagesEl.getBoundingClientRect();
+    const mx = (e.touches[0].clientX + e.touches[1].clientX) / 2, my = (e.touches[0].clientY + e.touches[1].clientY) / 2;
+    pinch = { d: dist(e.touches), mx, my, ox: mx - pr.left, oy: my - pr.top, s: 1 };
+    pagesEl.style.transformOrigin = pinch.ox + "px " + pinch.oy + "px";
+  }
+}, { passive: false });
+wrap.addEventListener("touchmove", (e) => {
+  if (!pinch || e.touches.length !== 2) return;
+  e.preventDefault();
+  pinch.s = Math.max(0.5 / zoom, Math.min(5 / zoom, dist(e.touches) / pinch.d));
+  pagesEl.style.transform = "scale(" + pinch.s + ")";
+}, { passive: false });
+function endPinch() {
+  if (!pinch) return;
+  const p = pinch; pinch = null;
+  pagesEl.style.transform = ""; pagesEl.style.transformOrigin = "";
+  setZoom(zoom * p.s, p.mx, p.my);
+  lastTap = 0;
+}
 wrap.addEventListener("touchend", (e) => {
-  const t = Date.now();
-  if (t - lastTap < 280 && e.changedTouches.length === 1) setZoom(zoom > 1.05 ? 1 : 2);
-  lastTap = t;
+  if (pinch) { if (e.touches.length < 2) endPinch(); return; }
+  // دبل تاب: تكبير مكان الصباع / رجوع لعرض الشاشة
+  const t = Date.now(), p = e.changedTouches[0];
+  if (t - lastTap < 280 && e.changedTouches.length === 1 && e.touches.length === 0) {
+    setZoom(zoom > 1.05 ? 1 : 2.2, p.clientX, p.clientY); lastTap = 0;
+  } else lastTap = t;
 });
-window.addEventListener("resize", () => { const w = fitWidth(); if (Math.abs(w - baseW) > 30 && baseW) { baseW = w; setZoom(zoom + 0.0001); } });
+wrap.addEventListener("touchcancel", endPinch);
+// كمبيوتر: Ctrl + عجلة الماوس
+wrap.addEventListener("wheel", (e) => { if (e.ctrlKey) { e.preventDefault(); setZoom(zoom * (e.deltaY < 0 ? 1.1 : 0.9), e.clientX, e.clientY); } }, { passive: false });
+window.addEventListener("resize", () => {
+  const w = fitWidth();
+  if (!baseW || Math.abs(w - baseW) < 30) return;
+  baseW = w;
+  if (kind === "pdf") { layoutPdf(); rendered.clear(); pagesEl.querySelectorAll(".page").forEach((b) => { observer.unobserve(b); observer.observe(b); }); }
+  else if (kind === "img") layoutImage();
+});
 main();
 </script>
 </body>
