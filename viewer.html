@@ -66,12 +66,14 @@ const init = (tg && tg.initData) || "";
 const auth = { headers: { "X-Telegram-Init-Data": init } };
 $("dl").onclick = async () => {
   if (!src) return;
-  // البوت بيدّي لينك تحميل لمرة واحدة ولمدة دقيقة (بعد ما يتأكد إنك صاحب الزرار)
-  let url = "";
-  try { const r = await fetch(src.replace("/f/", "/dl/"), auth); if (r.ok) url = (await r.json()).url; else return alert(await r.text()); }
-  catch (e) { return alert("مقدرتش أوصل للبوت."); }
-  if (tg && tg.downloadFile) { try { tg.downloadFile({ url, file_name: name }); return; } catch (e) {} }
-  if (tg && tg.openLink) tg.openLink(url); else window.open(url, "_blank");
+  // الملف بيتبعتلك في شات البوت (أضمن طريقة على أي موبايل)، ومن هناك تحفظه
+  const btn = $("dl"); btn.disabled = true; btn.textContent = "⏳";
+  let ok = false, err = "";
+  try { const r = await fetch(src.replace("/f/", "/s/"), auth); ok = r.ok; if (!ok) err = await r.text(); }
+  catch (e) { err = "مقدرتش أوصل للبوت."; }
+  btn.disabled = false; btn.textContent = "⬇️ تحميل";
+  const text = ok ? "✅ الملف اتبعتلك في شات البوت. اقفل العارض وهتلاقيه تحت." : "⚠️ " + err;
+  if (tg && tg.showAlert) tg.showAlert(text); else alert(text);
 };
 $("zin").onclick = () => setZoom(zoom * 1.25);
 $("zout").onclick = () => setZoom(zoom / 1.25);
