@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=6, user-scalable=yes">
+<title>عارض الملفات</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+  :root {
+    --bg: var(--tg-theme-bg-color, #f4f6f9);
+    --fg: var(--tg-theme-text-color, #1b2733);
+    --muted: var(--tg-theme-hint-color, #7a8794);
+    --bar: var(--tg-theme-secondary-bg-color, #ffffff);
+    --accent: var(--tg-theme-button-color, #1f4e78);
+    --accent-fg: var(--tg-theme-button-text-color, #ffffff);
+    --page: #ffffff;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--fg);
+    font-family: -apple-system, "Segoe UI", Tahoma, "Noto Naskh Arabic", sans-serif; }
+  header { position: sticky; top: 0; z-index: 5; background: var(--bar); box-shadow: 0 1px 4px rgba(0,0,0,.12);
+    padding: 8px 10px; display: flex; align-items: center; gap: 8px; }
+  #name { flex: 1; min-width: 0; font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #pg { font-size: 12px; color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .btn { border: 0; border-radius: 10px; min-width: 38px; height: 34px; padding: 0 10px; font-size: 16px;
+    background: var(--bg); color: var(--fg); cursor: pointer; }
+  .btn.main { background: var(--accent); color: var(--accent-fg); font-size: 13px; font-weight: 600; }
+  .btn:active { transform: scale(.96); }
+  #wrap { overflow: auto; height: calc(100% - 50px); -webkit-overflow-scrolling: touch; direction: ltr; }
+  #pages { padding: 12px 8px 40px; display: flex; flex-direction: column; align-items: center; gap: 18px;
+    width: max-content; min-width: 100%; }
+  .page { background: var(--page); box-shadow: 0 1px 6px rgba(0,0,0,.18); position: relative; max-width: none; }
+  .page canvas, .page img { display: block; width: 100%; height: 100%; }
+  .num { position: absolute; bottom: -18px; left: 0; right: 0; text-align: center; font-size: 11px; color: var(--muted); }
+  #msg { padding: 60px 20px; text-align: center; color: var(--muted); font-size: 15px; line-height: 1.8; }
+  .spin { width: 34px; height: 34px; border: 3px solid rgba(0,0,0,.1); border-top-color: var(--accent);
+    border-radius: 50%; margin: 0 auto 14px; animation: s 0.8s linear infinite; }
+  @keyframes s { to { transform: rotate(360deg); } }
+</style>
+</head>
+<body>
+<header>
+  <div id="name">عارض الملفات</div>
+  <span id="pg"></span>
+  <button class="btn" id="zout" title="تصغير">−</button>
+  <button class="btn" id="zin" title="تكبير">+</button>
+  <button class="btn main" id="dl">⬇️ تحميل</button>
+</header>
+<div id="wrap"><div id="msg"><div class="spin"></div>بحمّل الملف…</div><div id="pages"></div></div>
+
+<script type="module">
+const tg = window.Telegram && window.Telegram.WebApp;
+if (tg) { tg.ready(); tg.expand(); }
+const q = new URLSearchParams(location.search);
+const src = q.get("src"), name = q.get("name") || "ملف";
+const $ = (id) => document.getElementById(id);
+$("name").textContent = name;
+document.title = name;
+const wrap = $("wrap"), pagesEl = $("pages"), msg = $("msg");
+let zoom = 1, kind = "", pdf = null, img = null, rendered = new Map(), observer = null, baseW = 0;
+
+function fail(t) { msg.innerHTML = "⚠️ " + t; msg.style.display = "block"; }
+function fitWidth() { return Math.min(wrap.clientWidth - 16, 1100); }
+
+$("dl").onclick = () => {
+  if (!src) return;
+  if (tg && tg.downloadFile) { try { tg.downloadFile({ url: src, file_name: name }); return; } catch (e) {} }
+  if (tg && tg.openLink) tg.openLink(src); else window.open(src, "_blank");
+};
+$("zin").onclick = () => setZoom(zoom * 1.25);
+$("zout").onclick = () => setZoom(zoom / 1.25);
+
+async function main() {
+  if (!src) return fail("مفيش ملف. افتح العارض من زرار 👁️ في البوت.");
+  let res;
+  try { res = await fetch(src); } catch (e) { return fail("مقدرتش أوصل للبوت. اتأكد إن الجهاز اللي عليه البوت شغال ومتوصل بالنت."); }
+  if (!res.ok) return fail(await res.text().catch(() => "اللينك انتهى. افتح الملف من البوت تاني."));
+  const type = res.headers.get("Content-Type") || "";
+  const buf = await res.arrayBuffer();
+  msg.innerHTML = '<div class="spin"></div>بجهّز العرض…';
+  if (type.startsWith("image/")) return showImage(new Blob([buf], { type }));
+  if (type.includes("pdf")) return showPdf(buf);
+  fail("النوع ده مايتعرضش هنا. استخدم ⬇️ تحميل.");
+}
+
+function showImage(blob) {
+  kind = "img";
+  img = new Image();
+  img.onload = () => {
+    baseW = fitWidth();
+    const box = document.createElement("div");
+    box.className = "page";
+    box.appendChild(img);
+    pagesEl.appendChild(box);
+    msg.style.display = "none";
+    layoutImage();
+    $("pg").textContent = img.naturalWidth + "×" + img.naturalHeight;
+  };
+  img.src = URL.createObjectURL(blob);
+}
+function layoutImage() {
+  const w = baseW * zoom;
+  const box = img.parentElement;
+  box.style.width = w + "px";
+  box.style.height = (w * img.naturalHeight / img.naturalWidth) + "px";
+}
+
+async function showPdf(buf) {
+  kind = "pdf";
+  const pdfjs = await import("https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.4.168/pdf.min.mjs");
+  pdfjs.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.4.168/pdf.worker.min.mjs";
+  try { pdf = await pdfjs.getDocument({ data: buf }).promise; }
+  catch (e) { return fail(e && e.name === "PasswordException" ? "الملف مقفول بباسورد. افتحه بأداة 🔓 فتح الباسورد في البوت." : "الملف ده مش PDF سليم."); }
+  baseW = fitWidth();
+  const first = await pdf.getPage(1);
+  const vp1 = first.getViewport({ scale: 1 });
+  for (let i = 1; i <= pdf.numPages; i++) {
+    const box = document.createElement("div");
+    box.className = "page";
+    box.dataset.n = i;
+    box.dataset.ratio = vp1.height / vp1.width;
+    const num = document.createElement("div");
+    num.className = "num";
+    num.textContent = i;
+    box.appendChild(num);
+    pagesEl.appendChild(box);
+  }
+  layoutPdf();
+  observer = new IntersectionObserver((ents) => ents.forEach((e) => { if (e.isIntersecting) renderPage(+e.target.dataset.n); }),
+                                      { root: wrap, rootMargin: "800px 0px" });
+  pagesEl.querySelectorAll(".page").forEach((b) => observer.observe(b));
+  wrap.addEventListener("scroll", updatePg, { passive: true });
+  updatePg();
+}
+function layoutPdf() {
+  const w = baseW * zoom;
+  pagesEl.querySelectorAll(".page").forEach((b) => { b.style.width = w + "px"; b.style.height = (w * b.dataset.ratio) + "px"; });
+}
+async function renderPage(n) {
+  const key = n + "@" + zoom.toFixed(3);
+  if (rendered.get(n) === key) return;
+  rendered.set(n, key);
+  const page = await pdf.getPage(n);
+  const box = pagesEl.querySelector(`.page[data-n="${n}"]`);
+  const w = baseW * zoom;
+  const vp0 = page.getViewport({ scale: 1 });
+  box.dataset.ratio = vp0.height / vp0.width;
+  box.style.height = (w * vp0.height / vp0.width) + "px";
+  const dpr = Math.min(window.devicePixelRatio || 1, 3);
+  const vp = page.getViewport({ scale: (w / vp0.width) * dpr });
+  const c = document.createElement("canvas");
+  c.width = Math.floor(vp.width); c.height = Math.floor(vp.height);
+  await page.render({ canvasContext: c.getContext("2d"), viewport: vp }).promise;
+  if (rendered.get(n) !== key) return;  // الزوم اتغير أثناء الرسم
+  const old = box.querySelector("canvas");
+  if (old) old.replaceWith(c); else box.prepend(c);
+  msg.style.display = "none";
+}
+function updatePg() {
+  if (kind !== "pdf") return;
+  const mid = wrap.scrollTop + wrap.clientHeight / 3;
+  let cur = 1;
+  for (const b of pagesEl.children) { if (b.offsetTop <= mid) cur = +b.dataset.n; else break; }
+  $("pg").textContent = cur + " / " + pdf.numPages;
+}
+function setZoom(z) {
+  z = Math.max(0.5, Math.min(z, 5));
+  if (Math.abs(z - zoom) < 0.001) return;
+  const rel = wrap.scrollTop / Math.max(wrap.scrollHeight, 1);
+  zoom = z;
+  if (kind === "pdf") {
+    layoutPdf();
+    rendered.clear();
+    pagesEl.querySelectorAll(".page").forEach((b) => { observer.unobserve(b); observer.observe(b); });
+  } else if (kind === "img") layoutImage();
+  wrap.scrollTop = rel * wrap.scrollHeight;
+  wrap.scrollLeft = (wrap.scrollWidth - wrap.clientWidth) / 2;  // التكبير من نص الصفحة
+}
+// دبل تاب: تكبير / رجوع لعرض الشاشة
+let lastTap = 0;
+wrap.addEventListener("touchend", (e) => {
+  const t = Date.now();
+  if (t - lastTap < 280 && e.changedTouches.length === 1) setZoom(zoom > 1.05 ? 1 : 2);
+  lastTap = t;
+});
+window.addEventListener("resize", () => { const w = fitWidth(); if (Math.abs(w - baseW) > 30 && baseW) { baseW = w; setZoom(zoom + 0.0001); } });
+main();
+</script>
+</body>
+</html>
