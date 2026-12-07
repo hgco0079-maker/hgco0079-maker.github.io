@@ -14,55 +14,74 @@
     --accent: var(--tg-theme-button-color, #1f7a4d);
     --accent-fg: var(--tg-theme-button-text-color, #ffffff);
     --line: rgba(127,127,127,.28);
-    --head: rgba(127,127,127,.12);
     --sel: rgba(31,122,77,.16);
+    --red: #c23b3b; --amber: #b87400; --green: #1d7a45;
     --fs: 13px;
   }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body { margin: 0; height: 100%; background: var(--bg); color: var(--fg); overflow: hidden;
     font-family: -apple-system, "Segoe UI", Tahoma, "Noto Naskh Arabic", sans-serif; }
-  #top { display: flex; gap: 6px; align-items: center; padding: 8px; background: var(--bg2); }
-  #top h1 { font-size: 15px; margin: 0 4px 0 0; white-space: nowrap; }
+  button { font-family: inherit; }
+  #top { background: var(--bg2); padding: 6px 8px 4px; }
+  .bar { display: flex; gap: 6px; align-items: center; margin-bottom: 4px; }
+  #title { font-size: 15px; margin: 0; white-space: nowrap; flex: 1; overflow: hidden; text-overflow: ellipsis; }
   #q { flex: 1; min-width: 0; height: 34px; border: 1px solid var(--line); border-radius: 9px; padding: 0 10px;
     font-size: 14px; background: var(--bg); color: var(--fg); }
-  .ib { height: 34px; min-width: 34px; border: 0; border-radius: 9px; background: var(--bg); color: var(--fg); font-size: 15px; }
+  .ib { height: 34px; min-width: 34px; border: 0; border-radius: 9px; background: var(--bg); color: var(--fg); font-size: 14px; padding: 0 8px; white-space: nowrap; }
+  .ib.on { background: var(--accent); color: var(--accent-fg); }
+  .ib:disabled { opacity: .35; }
+  #chips { display: flex; gap: 6px; overflow-x: auto; padding: 2px 0 2px; scrollbar-width: none; }
+  #chips:empty { display: none; }
+  .fchip { flex: none; border: 0; background: var(--accent); color: var(--accent-fg); border-radius: 14px; padding: 4px 10px; font-size: 12px; }
+  .fchip.clr { background: var(--bg); color: var(--fg); }
   #info { font-size: 11px; color: var(--muted); padding: 3px 10px; background: var(--bg2); border-bottom: 1px solid var(--line); }
-  #wrap { position: absolute; top: 72px; bottom: 0; left: 0; right: 0; overflow: auto; -webkit-overflow-scrolling: touch; }
+  #wrap { position: absolute; top: 110px; bottom: 0; left: 0; right: 0; overflow: auto; -webkit-overflow-scrolling: touch; }
+  body.selecting #wrap { bottom: 64px; }
   table { border-collapse: separate; border-spacing: 0; font-size: var(--fs); }
   th, td { border-left: 1px solid var(--line); border-bottom: 1px solid var(--line); padding: 0 8px; height: 2.6em;
     white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 16em; min-width: 6em; text-align: right; }
   thead th { position: sticky; top: 0; z-index: 3; background: var(--bg2); font-weight: 600; }
   thead tr.let th { height: 1.7em; font-size: .78em; color: var(--muted); text-align: center; font-weight: 500; }
-  thead tr.nam th { top: 1.7em; white-space: normal; line-height: 1.25; height: 3em; vertical-align: middle; }
-  .c0 { position: sticky; right: 0; z-index: 2; background: var(--bg2); font-weight: 700; min-width: 7.6em;
-    border-left: 2px solid var(--line); font-variant-numeric: tabular-nums; }
+  thead tr.nam th { top: 1.7em; white-space: normal; line-height: 1.25; height: 3.2em; vertical-align: middle; cursor: pointer; }
+  thead tr.nam th.act { color: var(--accent); }
+  .c0 { position: sticky; right: 0; z-index: 2; background: var(--bg2); font-weight: 700; min-width: 8em;
+    border-left: 2px solid var(--line); font-variant-numeric: tabular-nums; cursor: pointer; }
   thead .c0 { z-index: 4; }
-  .c0 small { display: block; font-size: .72em; color: var(--muted); font-weight: 400; line-height: 1; }
+  .c0 small { display: block; font-size: .72em; color: var(--muted); font-weight: 400; line-height: 1.1; }
+  .c0.o { box-shadow: inset -4px 0 0 var(--red); } .c0.w { box-shadow: inset -4px 0 0 #e3a008; }
+  .c0 small.o { color: var(--red); font-weight: 600; } .c0 small.w { color: var(--amber); }
   td { cursor: pointer; background: var(--bg); }
   td.lock { cursor: default; color: var(--muted); }
   td.empty::after { content: "—"; color: var(--muted); opacity: .5; }
   tr.focus td { background: var(--sel); }
   tr.focus .c0 { background: var(--accent); color: var(--accent-fg); }
-  tr.focus .c0 small { color: var(--accent-fg); opacity: .8; }
+  tr.focus .c0 small { color: var(--accent-fg); opacity: .85; }
+  tr.picked td { background: var(--sel); }
+  tr.picked .c0 { background: linear-gradient(var(--sel), var(--sel)), var(--bg2); }
+  body.selecting tbody .c0 { padding-right: 2.2em; }
+  body.selecting tbody .c0::before { content: "⬜"; position: absolute; right: .5em; top: 50%; transform: translateY(-50%); font-size: 1.1em; }
+  body.selecting tr.picked .c0::before { content: "☑️"; }
   td.on { outline: 2px solid var(--accent); outline-offset: -2px; }
-  td.ok { animation: ok 1.4s ease-out; }
+  .ok { animation: ok 1.4s ease-out; }
   @keyframes ok { 0% { background: #2e9d5b; color: #fff; } 100% { } }
-  .g { color: #1d7a45; } .r { color: #c23b3b; } .a { color: #a86b00; }
+  .g { color: var(--green); } .r { color: var(--red); } .a { color: var(--amber); }
   .dd::before { content: "▾ "; opacity: .35; font-size: .8em; }
-  /* محرر الخانة */
-  #sheet { position: fixed; left: 0; right: 0; bottom: 0; z-index: 10; background: var(--bg); border-radius: 16px 16px 0 0;
+  /* اللوحة اللي بتطلع من تحت */
+  #sheet { position: fixed; left: 0; right: 0; bottom: 0; z-index: 12; background: var(--bg); border-radius: 16px 16px 0 0;
     box-shadow: 0 -6px 24px rgba(0,0,0,.22); padding: 14px 14px calc(14px + env(safe-area-inset-bottom)); transform: translateY(110%);
-    transition: transform .2s ease; max-height: 72vh; display: flex; flex-direction: column; }
+    transition: transform .2s ease; max-height: 78vh; display: flex; flex-direction: column; }
   #sheet.show { transform: none; }
-  #shade { position: fixed; inset: 0; background: rgba(0,0,0,.28); z-index: 9; display: none; }
+  #shade { position: fixed; inset: 0; background: rgba(0,0,0,.28); z-index: 11; display: none; }
   #shade.show { display: block; }
-  #eh { font-size: 12px; color: var(--muted); }
-  #en { font-size: 17px; font-weight: 700; margin: 2px 0 2px; }
-  #eo { font-size: 13px; color: var(--muted); margin-bottom: 10px; }
-  #eb { overflow: auto; flex: 1; }
-  .opt { display: block; width: 100%; text-align: right; border: 1px solid var(--line); background: var(--bg2); color: var(--fg);
-    border-radius: 10px; padding: 11px 12px; margin-bottom: 7px; font-size: 15px; }
+  .eh { font-size: 12px; color: var(--muted); }
+  .en { font-size: 17px; font-weight: 700; margin: 2px 0 2px; }
+  .eo { font-size: 13px; color: var(--muted); margin-bottom: 10px; }
+  #sb { overflow: auto; flex: 1; }
+  .opt { display: flex; align-items: center; gap: 8px; width: 100%; text-align: right; border: 1px solid var(--line); background: var(--bg2);
+    color: var(--fg); border-radius: 10px; padding: 11px 12px; margin-bottom: 7px; font-size: 15px; }
+  .opt .n { margin-right: auto; color: var(--muted); font-size: 12px; }
   .opt.cur { border: 2px solid var(--accent); font-weight: 700; }
+  .opt.off { opacity: .45; }
   .inp { width: 100%; height: 44px; border: 1px solid var(--line); border-radius: 10px; padding: 0 12px; font-size: 16px;
     background: var(--bg2); color: var(--fg); }
   .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
@@ -71,10 +90,31 @@
   .btn { flex: 1; height: 44px; border: 0; border-radius: 11px; font-size: 15px; font-weight: 600; background: var(--bg2); color: var(--fg); }
   .btn.p { background: var(--accent); color: var(--accent-fg); }
   .btn:disabled { opacity: .5; }
-  #err { color: #c23b3b; font-size: 13px; margin-top: 8px; min-height: 1em; }
+  .err { color: var(--red); font-size: 13px; margin-top: 8px; min-height: 1em; }
+  /* شاشة الأمر كامل */
+  #form { position: fixed; inset: 0; z-index: 8; background: var(--bg2); display: none; flex-direction: column; }
+  #form.show { display: flex; }
+  #fh { display: flex; align-items: center; gap: 6px; padding: 8px; background: var(--bg); box-shadow: 0 1px 4px rgba(0,0,0,.08); }
+  #fh .t { flex: 1; text-align: center; }
+  #fh .t b { font-size: 17px; font-variant-numeric: tabular-nums; }
+  #fh .t small { display: block; color: var(--muted); font-size: 12px; }
+  #fh .ib { font-size: 14px; background: var(--bg2); }
+  #fb { overflow: auto; flex: 1; padding: 10px 10px 30px; }
+  .fl { display: block; width: 100%; text-align: right; background: var(--bg); border: 0; border-radius: 12px; padding: 9px 12px; margin-bottom: 7px; color: var(--fg); }
+  .fl .k { font-size: 12px; color: var(--muted); }
+  .fl .v { font-size: 16px; margin-top: 2px; min-height: 1.2em; word-break: break-word; }
+  .fl.lock { opacity: .6; }
+  .fl .v:empty::after { content: "—"; color: var(--muted); }
+  /* شريط التحديد */
+  #bulk { position: fixed; left: 0; right: 0; bottom: 0; z-index: 7; background: var(--bg); box-shadow: 0 -2px 10px rgba(0,0,0,.15);
+    padding: 10px 10px calc(10px + env(safe-area-inset-bottom)); display: none; gap: 6px; align-items: center; }
+  body.selecting #bulk { display: flex; }
+  #bulk span { flex: 1; font-weight: 600; font-size: 14px; }
+  #bulk .btn { flex: none; padding: 0 12px; height: 40px; font-size: 14px; }
   #toast { position: fixed; left: 12px; right: 12px; bottom: 16px; z-index: 20; background: #1b2733; color: #fff; border-radius: 12px;
-    padding: 10px 12px; display: flex; align-items: center; gap: 8px; font-size: 14px; transform: translateY(160%); transition: transform .2s; }
+    padding: 10px 12px; display: flex; align-items: center; gap: 8px; font-size: 14px; transform: translateY(180%); transition: transform .2s; }
   #toast.show { transform: none; }
+  body.selecting #toast { bottom: 76px; }
   #toast span { flex: 1; }
   #toast button { border: 0; background: rgba(255,255,255,.16); color: #fff; border-radius: 8px; height: 32px; padding: 0 10px; font-size: 14px; }
   #msg { padding: 70px 24px; text-align: center; color: var(--muted); line-height: 1.8; }
@@ -85,19 +125,34 @@
 </head>
 <body>
 <div id="top">
-  <h1 id="title">📋 الشيت</h1>
-  <input id="q" type="search" placeholder="🔎 دوّر: رقم أمر، موقع، استشاري…">
-  <button class="ib" id="zo" title="تصغير">−</button><button class="ib" id="zi" title="تكبير">+</button>
-  <button class="ib" id="ref" title="تحديث">🔄</button>
+  <div class="bar">
+    <h1 id="title">📋 الشيت</h1>
+    <button class="ib" id="zo">−</button><button class="ib" id="zi">+</button><button class="ib" id="ref">🔄</button>
+  </div>
+  <div class="bar">
+    <input id="q" type="search" placeholder="🔎 دوّر: رقم، موقع، استشاري…">
+    <button class="ib" id="late" title="المتأخر بس">🔴</button>
+    <button class="ib" id="selb" title="تحديد كذا أمر">☑️</button>
+    <button class="ib" id="colb" title="الأعمدة">👁️</button>
+  </div>
+  <div id="chips"></div>
 </div>
 <div id="info"></div>
 <div id="wrap"><div id="msg"><div class="spin"></div>بجيب الشيت…</div></div>
-<div id="shade"></div>
-<div id="sheet">
-  <div id="eh"></div><div id="en"></div><div id="eo"></div>
-  <div id="eb"></div>
-  <div id="err"></div>
+
+<div id="form">
+  <div id="fh">
+    <button class="ib" id="fx">✕</button>
+    <button class="ib" id="fp">السابق</button>
+    <div class="t"><b id="fw"></b><small id="fs"></small></div>
+    <button class="ib" id="fn">التالي</button>
+  </div>
+  <div id="fb"></div>
 </div>
+
+<div id="bulk"><span id="bn"></span><button class="btn" id="ball">الكل</button><button class="btn p" id="bed">✏️ عدّل عمود</button><button class="btn" id="bx">✕</button></div>
+<div id="shade"></div>
+<div id="sheet"><div id="sb"></div></div>
 <div id="toast"><span id="tt"></span><button id="tu">↩️ تراجع</button></div>
 <script>
 const tg = window.Telegram && window.Telegram.WebApp;
@@ -107,14 +162,17 @@ const init = (tg && tg.initData) || "";
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s == null ? "" : s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const haptic = (t) => { try { tg.HapticFeedback.notificationOccurred(t); } catch (e) {} };
-let D = null, cur = null, busy = false, toastT = 0, lastCid = "", fs = 13;
-try { fs = +localStorage.getItem("sheet_fs") || 13; } catch (e) {}
+const store = { get(k, d) { try { const v = localStorage.getItem("sheet_" + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
+                set(k, v) { try { localStorage.setItem("sheet_" + k, JSON.stringify(v)); } catch (e) {} } };
+
+let D = null, view = [], busy = false, toastT = 0, undoIds = null;
+let filters = {}, sort = null, lateOnly = false, hidden = new Set(store.get("hidden", [])), selecting = false, picked = new Set();
+let formWo = null, ed = null, fs = store.get("fs", 13);
 document.documentElement.style.setProperty("--fs", fs + "px");
 
 function layout() { $("wrap").style.top = ($("top").offsetHeight + $("info").offsetHeight) + "px"; }
 addEventListener("resize", layout);
-
-function fail(t) { $("wrap").innerHTML = '<div id="msg">⚠️ ' + esc(t) + "</div>"; }
+function fail(t) { $("wrap").innerHTML = '<div id="msg">⚠️ ' + esc(t) + "</div>"; layout(); }
 
 async function api(body) {
   const opt = { headers: { "X-Telegram-Init-Data": init } };
@@ -133,177 +191,323 @@ async function load(keep) {
   $("title").textContent = "📋 " + D.title;
   render();
   if (keep) { w.scrollLeft = sx; w.scrollTop = sy; } else if (D.focus) goFocus();
+  if (formWo) fillForm();
 }
 
+// ---------------------------------------------------------------- الألوان والقيم
 function tone(v) {
   if (!v) return "";
-  if (/(غير|لم |^لم|ملغ|مرفوض|لا يوجد|متأخر)/.test(v)) return "r";
+  if (/(غير|^لم|لم |ملغ|مرفوض|لا يوجد|متأخر)/.test(v)) return "r";
   if (/(جزئي|انتظار|تخطيط|جاري|تحت|قيد|باقي|مسلم للاستشاري)/.test(v)) return "a";
   if (/(^منفذ|معتمد|مسلم|^تم|مرفق|منتهي|مكتمل|نهائي)/.test(v)) return "g";
   return "";
 }
-
-function cellHtml(c, v, lock) {
-  const cls = [lock ? "lock" : "", v ? "" : "empty", c.kind === "dropdown" && !lock ? "dd" : "", c.kind === "dropdown" ? tone(v) : ""].join(" ").trim();
-  return `<td class="${cls}" data-i="${c.i}" title="${esc(v)}">${esc(v)}</td>`;
+const toLatin = (s) => String(s || "").replace(/[٠-٩]/g, (d) => "٠١٢٣٤٥٦٧٨٩".indexOf(d));
+function moneyNum(s) { return toLatin(s).replace(/[٬,\s]/g, "").replace(/٫/g, ".").replace(/[^\d.]/g, "").replace(/\.0+$/, ""); }
+function dateKey(v) {
+  const t = toLatin(v), m = t.match(/(\d{4})\D(\d{1,2})\D(\d{1,2})/), n = t.match(/(\d{1,2})\D(\d{1,2})\D(\d{4})/);
+  if (m) return m[1] + m[2].padStart(2, "0") + m[3].padStart(2, "0");
+  if (n) return n[3] + n[2].padStart(2, "0") + n[1].padStart(2, "0");
+  return "";
 }
-
-function render() {
-  const cols = D.cols;
-  let h = '<table><thead><tr class="let">' + cols.map((c, k) => `<th class="${k ? "" : "c0"}">${c.letter}</th>`).join("") + "</tr>";
-  h += '<tr class="nam">' + cols.map((c, k) => `<th class="${k ? "" : "c0"}">${esc(c.name)}${c.kind === "dropdown" ? " ▾" : c.kind === "date" ? " 📅" : ""}</th>`).join("") + "</tr></thead><tbody>";
-  for (const r of D.rows) {
-    h += `<tr data-wo="${r.wo}" class="${r.wo === D.focus ? "focus" : ""}"><td class="c0" data-i="0">${esc(r.v[0])}<small>صف ${r.r}</small></td>` +
-      cols.slice(1).map((c) => cellHtml(c, r.v[c.i], c.locked)).join("") + "</tr>";
-  }
-  $("wrap").innerHTML = h + "</tbody></table>";
-  filter();
+function sortKey(c, v) {
+  if (!v) return null;
+  if (c.kind === "date") return dateKey(v) || v;
+  if (c.kind === "money") return parseFloat(moneyNum(v)) || 0;
+  const n = toLatin(v);
+  return /^\d+(\.\d+)?$/.test(n) ? parseFloat(n) : v;
 }
+const slaText = (s) => !s ? "" : s.k === "o" ? `🔴 متأخر ${-s.left} يوم` : s.k === "w" ? `🟡 فاضل ${s.left} يوم` : "";
 
-function filter() {
+// ---------------------------------------------------------------- الجدول
+function cellHtml(c, v) {
+  const cls = [c.locked ? "lock" : "", v ? "" : "empty", c.kind === "dropdown" && !c.locked ? "dd" : "", c.kind === "dropdown" ? tone(v) : ""].join(" ").trim();
+  return `<td class="${cls}" data-i="${c.i}">${esc(v)}</td>`;
+}
+function c0Html(r) {
+  const s = r.sla || {}, k = s.k === "o" || s.k === "w" ? s.k : "", lt = slaText(s);
+  return `<td class="c0 ${k}" data-i="0">${esc(r.v[0])}<small class="${k}">صف ${r.r}${lt ? " · " + lt : ""}</small></td>`;
+}
+function computeView() {
   const q = $("q").value.trim().toLowerCase();
-  let n = 0;
-  for (const tr of $("wrap").querySelectorAll("tbody tr")) {
-    const show = !q || tr.textContent.toLowerCase().includes(q);
-    tr.style.display = show ? "" : "none";
-    n += show;
+  view = D.rows.filter((r) => {
+    if (lateOnly && !(r.sla && r.sla.k === "o")) return false;
+    for (const i in filters) if (!filters[i].includes(r.v[i] || "")) return false;
+    return !q || r.v.join(" ").toLowerCase().includes(q);
+  });
+  if (sort) {
+    const c = D.cols[sort.i];
+    view = view.map((r, k) => [r, k]).sort((a, b) => {
+      const x = sortKey(c, a[0].v[sort.i]), y = sortKey(c, b[0].v[sort.i]);
+      if (x === null || y === null) return (x === null) - (y === null) || a[1] - b[1];
+      const d = typeof x === "number" && typeof y === "number" ? x - y : String(x).localeCompare(String(y), "ar");
+      return d ? d * sort.dir : a[1] - b[1];
+    }).map((p) => p[0]);
   }
-  $("info").textContent = `${n} أمر${q ? " مطابق" : ""} · المس أي خانة عشان تعدّلها · آخر تحديث ${D.at}`;
+}
+function render() {
+  computeView();
+  const cols = D.cols.filter((c) => !c.i || !hidden.has(c.i));
+  const mark = (c) => (sort && sort.i === c.i ? (sort.dir > 0 ? " ↑" : " ↓") : "") + (filters[c.i] ? " ⏷" : "");
+  let h = '<table><thead><tr class="let">' + cols.map((c) => `<th class="${c.i ? "" : "c0"}">${c.letter}</th>`).join("") + "</tr>";
+  h += '<tr class="nam">' + cols.map((c) => `<th class="${c.i ? "" : "c0"} ${sort && sort.i === c.i || filters[c.i] ? "act" : ""}" data-i="${c.i}">${esc(c.name)}${mark(c)}</th>`).join("") + "</tr></thead><tbody>";
+  for (const r of view) {
+    const cls = [r.wo === D.focus ? "focus" : "", picked.has(r.wo) ? "picked" : ""].join(" ").trim();
+    h += `<tr data-wo="${r.wo}" class="${cls}">${c0Html(r)}` + cols.slice(1).map((c) => cellHtml(c, r.v[c.i])).join("") + "</tr>";
+  }
+  if (!view.length) h += `<tr><td class="c0">—</td><td colspan="${cols.length - 1}" style="color:var(--muted)">مفيش أوامر بالفلتر ده.</td></tr>`;
+  $("wrap").innerHTML = h + "</tbody></table>";
+  renderChips();
+  const late = D.rows.filter((r) => r.sla && r.sla.k === "o").length;
+  $("late").textContent = `🔴 ${late}`;
+  $("late").classList.toggle("on", lateOnly);
+  $("info").textContent = `${view.length} من ${D.rows.length} أمر · المس رقم الأمر تفتحه كامل، والمس اسم العمود للفلتر والترتيب · ${D.at}`;
   layout();
 }
-
+function renderChips() {
+  const ch = [];
+  if (lateOnly) ch.push(`<button class="fchip" data-x="late">🔴 المتأخر بس ✕</button>`);
+  if (sort) ch.push(`<button class="fchip" data-x="sort">${esc(D.cols[sort.i].name)} ${sort.dir > 0 ? "↑" : "↓"} ✕</button>`);
+  for (const i in filters) ch.push(`<button class="fchip" data-x="f${i}">${esc(D.cols[i].name)}: ${esc(filters[i].map((v) => v || "فاضي").join("، ").slice(0, 40))} ✕</button>`);
+  if (hidden.size) ch.push(`<button class="fchip clr" data-x="hid">🙈 ${hidden.size} عمود مخفي</button>`);
+  if (ch.length > 1) ch.push(`<button class="fchip clr" data-x="all">امسح الكل</button>`);
+  $("chips").innerHTML = ch.join("");
+}
+$("chips").onclick = (e) => {
+  const b = e.target.closest("[data-x]"); if (!b) return;
+  const x = b.dataset.x;
+  if (x === "late") lateOnly = false;
+  else if (x === "sort") sort = null;
+  else if (x === "hid") return columnsPanel();
+  else if (x === "all") { filters = {}; sort = null; lateOnly = false; }
+  else delete filters[x.slice(1)];
+  render();
+};
 function goFocus() {
   const tr = $("wrap").querySelector(`tr[data-wo="${D.focus}"]`);
   if (tr) tr.scrollIntoView({ block: "center", inline: "nearest" });
 }
+const rowOf = (wo) => D.rows.find((r) => r.wo === wo);
 
-// ---------------------------------------------------------------- المحرر
-function rowOf(wo) { return D.rows.find((r) => r.wo === wo); }
-
-function openEditor(td) {
-  const tr = td.closest("tr"), i = +td.dataset.i, wo = tr.dataset.wo, c = D.cols[i];
-  if (!i || c.locked) return;
-  const r = rowOf(wo), v = r.v[i];
+// ---------------------------------------------------------------- اللوحة اللي بتطلع من تحت
+function openSheet(html) { $("sb").innerHTML = html; $("sb").scrollTop = 0; $("sheet").classList.add("show"); $("shade").classList.add("show"); $("toast").classList.remove("show"); }
+function closeSheet() {
+  $("sheet").classList.remove("show"); $("shade").classList.remove("show");
   document.querySelectorAll("td.on").forEach((x) => x.classList.remove("on"));
-  td.classList.add("on");
-  cur = { wo, i, c, old: v, td };
-  $("toast").classList.remove("show");
-  $("eh").textContent = `أمر العمل ${wo} · صف ${r.r} · عمود ${c.letter}`;
-  $("en").textContent = c.name;
-  $("eo").textContent = "دلوقتي: " + (v || "فاضي");
-  $("err").textContent = "";
-  const b = $("eb");
+  ed = null;
+}
+$("shade").onclick = closeSheet;
+
+// فلتر وترتيب العمود (زي الإكسل)
+function columnMenu(i) {
+  const c = D.cols[i], cnt = {};
+  for (const r of D.rows) { const v = r.v[i] || ""; cnt[v] = (cnt[v] || 0) + 1; }
+  let vals = Object.keys(cnt).sort((a, b) => (a === "") - (b === "") || String(a).localeCompare(b, "ar"));
+  if (c.kind === "dropdown") vals = [...c.options.filter((o) => cnt[o]), ...vals.filter((v) => !c.options.includes(v))];
+  const cur = new Set(filters[i] || vals);
+  const asc = c.kind === "date" ? "📅 الأقدم الأول" : c.kind === "money" ? "💰 الأقل الأول" : "↑ من أ لـ ي";
+  const desc = c.kind === "date" ? "📅 الأحدث الأول" : c.kind === "money" ? "💰 الأكبر الأول" : "↓ من ي لـ أ";
+  openSheet(`<div class="eh">عمود ${c.letter}</div><div class="en">${esc(c.name)}</div>
+    <div class="row" style="margin:6px 0 10px"><button class="btn" id="sa">${asc}</button><button class="btn" id="sd">${desc}</button></div>
+    ${vals.length > 10 ? '<input class="inp" id="fq" placeholder="🔎 دوّر في القيم" style="height:38px;margin-bottom:8px">' : ""}
+    <div class="row" style="margin:0 0 8px"><button class="btn" id="fa">☑️ الكل</button><button class="btn" id="fz">⬜ ولا حاجة</button>${i ? '<button class="btn" id="fhide">🙈 اخفيه</button>' : ""}</div>
+    <div id="fv">${vals.map((v, k) => `<button class="opt ${cur.has(v) ? "" : "off"}" data-k="${k}"><span class="ck">${cur.has(v) ? "☑️" : "⬜"}</span><span class="${tone(v)}">${esc(v || "(فاضي)")}</span><span class="n">${cnt[v]}</span></button>`).join("")}</div>
+    <div class="row"><button class="btn p" id="fok">✔️ طبّق</button><button class="btn" id="fx2">إلغاء</button></div>`);
+  const paint = () => $("fv").querySelectorAll(".opt").forEach((b) => { const on = cur.has(vals[+b.dataset.k]); b.classList.toggle("off", !on); b.querySelector(".ck").textContent = on ? "☑️" : "⬜"; });
+  $("fv").onclick = (e) => { const b = e.target.closest(".opt"); if (!b) return; const v = vals[+b.dataset.k]; cur.has(v) ? cur.delete(v) : cur.add(v); paint(); };
+  $("fa").onclick = () => { vals.forEach((v) => cur.add(v)); paint(); };
+  $("fz").onclick = () => { cur.clear(); paint(); };
+  if ($("fq")) $("fq").oninput = () => { const q = $("fq").value.trim(); $("fv").querySelectorAll(".opt").forEach((b) => b.style.display = !q || vals[+b.dataset.k].includes(q) ? "" : "none"); };
+  if ($("fhide")) $("fhide").onclick = () => { hidden.add(i); store.set("hidden", [...hidden]); closeSheet(); render(); };
+  $("sa").onclick = () => { sort = { i, dir: 1 }; closeSheet(); render(); };
+  $("sd").onclick = () => { sort = { i, dir: -1 }; closeSheet(); render(); };
+  $("fok").onclick = () => { if (cur.size === vals.length) delete filters[i]; else filters[i] = [...cur]; closeSheet(); render(); };
+  $("fx2").onclick = closeSheet;
+}
+
+// الأعمدة الظاهرة
+function columnsPanel() {
+  openSheet(`<div class="en">👁️ الأعمدة الظاهرة</div><div class="eo">شيل علامة أي عمود مش محتاجه. اختيارك بيتحفظ.</div>
+    <div id="cv">${D.cols.slice(1).map((c) => `<button class="opt" data-i="${c.i}"><span class="ck">${hidden.has(c.i) ? "⬜" : "☑️"}</span>${c.letter} · ${esc(c.name)}</button>`).join("")}</div>
+    <div class="row"><button class="btn" id="cs">☑️ اظهر الكل</button><button class="btn p" id="cok">✔️ تمام</button></div>`);
+  $("cv").onclick = (e) => {
+    const b = e.target.closest(".opt"); if (!b) return;
+    const i = +b.dataset.i; hidden.has(i) ? hidden.delete(i) : hidden.add(i);
+    b.querySelector(".ck").textContent = hidden.has(i) ? "⬜" : "☑️";
+  };
+  $("cs").onclick = () => { hidden.clear(); $("cv").querySelectorAll(".ck").forEach((x) => x.textContent = "☑️"); };
+  $("cok").onclick = () => { store.set("hidden", [...hidden]); closeSheet(); render(); };
+}
+
+// ---------------------------------------------------------------- المحرر (خانة واحدة، أو نفس العمود لكذا أمر)
+function openEditor(wos, i, td) {
+  const c = D.cols[i];
+  if (!i || c.locked) return;
+  const many = wos.length > 1, r = rowOf(wos[0]);
+  const vs = [...new Set(wos.map((w) => rowOf(w).v[i] || ""))];
+  const v = vs.length === 1 ? vs[0] : "";
+  document.querySelectorAll("td.on").forEach((x) => x.classList.remove("on"));
+  if (td) td.classList.add("on");
+  ed = { wos, i, c, old: many ? null : v };
+  const head = many ? `☑️ ${wos.length} أوامر · عمود ${c.letter}` : `أمر العمل ${wos[0]} · صف ${r.r} · عمود ${c.letter}`;
+  const now = many ? (vs.length === 1 ? "كلهم دلوقتي: " + (v || "فاضي") : "القيم دلوقتي مختلفة") : "دلوقتي: " + (v || "فاضي");
+  let body;
   if (c.kind === "dropdown") {
-    b.innerHTML = c.options.map((o, k) => `<button class="opt ${o === v ? "cur" : ""}" data-k="${k}">${o === v ? "✓ " : ""}${esc(o)}</button>`).join("") +
+    body = c.options.map((o, k) => `<button class="opt ${o === v ? "cur" : ""}" data-k="${k}"><span class="${tone(o)}">${o === v ? "✓ " : ""}${esc(o)}</span></button>`).join("") +
       '<div class="row"><button class="btn" id="clr">🧹 فضّي الخانة</button><button class="btn" id="cx">إلغاء</button></div>';
-    b.querySelectorAll(".opt").forEach((x) => x.onclick = () => save(c.options[+x.dataset.k]));
   } else {
     let type = "text", val = v, extra = "";
     if (c.kind === "date") {
-      type = "date";
-      const m = toLatin(v).match(/(\d{4})\D(\d{1,2})\D(\d{1,2})/) || toLatin(v).match(/(\d{1,2})\D(\d{1,2})\D(\d{4})/);
-      val = m ? (m[1].length === 4 ? `${m[1]}-${m[2].padStart(2, "0")}-${m[3].padStart(2, "0")}` : `${m[3]}-${m[2].padStart(2, "0")}-${m[1].padStart(2, "0")}`) : "";
+      type = "date"; const k = dateKey(v); val = k ? `${k.slice(0, 4)}-${k.slice(4, 6)}-${k.slice(6)}` : "";
       extra = '<div class="chips"><button class="chip" id="today">📅 النهارده</button></div>';
-    } else if (c.kind === "money") {
-      type = "text"; val = moneyNum(v);
-    } else {
+    } else if (c.kind === "money") { val = moneyNum(v); }
+    else {
       const sug = ((D.suggest || {})[c.i] || []).filter((s) => s !== v);
       if (sug.length) extra = '<div class="chips">' + sug.map((s, k) => `<button class="chip" data-s="${k}">${esc(s)}</button>`).join("") + "</div>";
+      ed.sug = sug;
     }
-    b.innerHTML = `<input class="inp" id="iv" type="${type}" ${c.kind === "money" ? 'inputmode="decimal"' : ""} value="${esc(val)}">` + extra +
+    body = `<input class="inp" id="iv" type="${type}" ${c.kind === "money" ? 'inputmode="decimal"' : ""} value="${esc(val)}">` + extra +
       '<div class="row"><button class="btn p" id="ok">💾 حفظ</button><button class="btn" id="clr">🧹 فضّي</button><button class="btn" id="cx">إلغاء</button></div>';
+  }
+  openSheet(`<div class="eh">${head}</div><div class="en">${esc(c.name)}</div><div class="eo">${esc(now)}</div>${body}<div class="err" id="err"></div>`);
+  if (c.kind === "dropdown") $("sb").querySelectorAll(".opt").forEach((x) => x.onclick = () => save(c.options[+x.dataset.k]));
+  else {
     const iv = $("iv");
     $("ok").onclick = () => save(c.kind === "date" ? (iv.value || "").replace(/-/g, "/") : iv.value);
     iv.onkeydown = (e) => { if (e.key === "Enter") $("ok").click(); };
     if ($("today")) $("today").onclick = () => save("النهارده");
-    b.querySelectorAll(".chip[data-s]").forEach((x) => x.onclick = () => save(D.suggest[c.i].filter((s) => s !== v)[+x.dataset.s]));
+    $("sb").querySelectorAll(".chip[data-s]").forEach((x) => x.onclick = () => save(ed.sug[+x.dataset.s]));
     setTimeout(() => { if (c.kind !== "date") iv.focus(); }, 220);
   }
   $("clr").onclick = () => save("");
-  $("cx").onclick = closeEditor;
-  $("sheet").classList.add("show"); $("shade").classList.add("show");
-}
-
-function closeEditor() {
-  $("sheet").classList.remove("show"); $("shade").classList.remove("show");
-  if (cur && cur.td) cur.td.classList.remove("on");
-  cur = null;
-}
-
-function toLatin(s) { return String(s || "").replace(/[٠-٩]/g, (d) => "٠١٢٣٤٥٦٧٨٩".indexOf(d)); }
-function moneyNum(s) {
-  s = toLatin(s).replace(/[٬,\s]/g, "").replace(/٫/g, ".").replace(/[^\d.]/g, "");
-  return s.replace(/\.0+$/, "");
+  $("cx").onclick = closeSheet;
 }
 
 async function save(value) {
-  if (!cur || busy) return;
+  if (!ed || busy) return;
   busy = true;
-  $("sheet").querySelectorAll("button").forEach((x) => x.disabled = true);
+  $("sb").querySelectorAll("button").forEach((x) => x.disabled = true);
   $("err").textContent = "⏳ بحفظ في الشيت…";
-  const { wo, i, old, c } = cur;
+  const { wos, i, old, c } = ed, many = wos.length > 1;
   let out;
-  try { out = await api({ wo, i, value, old }); }
+  try { out = await api(many ? { bulk: wos, i, value } : { wo: wos[0], i, value, old }); }
   catch (e) { out = { ok: false, error: e.message }; }
   busy = false;
-  $("sheet").querySelectorAll("button").forEach((x) => x.disabled = false);
+  $("sb").querySelectorAll("button").forEach((x) => x.disabled = false);
   if (!out.ok) {
     haptic("error");
     $("err").textContent = "⚠️ " + out.error;
-    if (out.conflict) { setVal(wo, i, out.value); cur.old = out.value; $("eo").textContent = "دلوقتي: " + (out.value || "فاضي"); }
+    if (out.conflict) { setVal(wos[0], i, out.value); ed.old = out.value; $("sb").querySelector(".eo").textContent = "دلوقتي: " + (out.value || "فاضي"); }
     return;
   }
   haptic("success");
-  const td = setVal(wo, i, out.value);
-  closeEditor();
-  if (td) { td.classList.remove("ok"); void td.offsetWidth; td.classList.add("ok"); }
-  lastCid = out.cid;
-  toast(`✅ ${c.name}: ${out.value || "فاضي"}`);
+  closeSheet();
+  if (many) {
+    for (const w in out.done) flash(setVal(w, i, out.done[w]));
+    undoIds = out.cids;
+    toast(`✅ ${c.name} اتعدل لـ ${Object.keys(out.done).length} أمر` + (out.errors.length ? ` (⚠️ ${out.errors.length} ماتعدلوش)` : ""));
+    setSelecting(false);
+  } else {
+    flash(setVal(wos[0], i, out.value));
+    undoIds = [out.cid];
+    toast(`✅ ${c.name}: ${out.value || "فاضي"}`);
+  }
 }
-
+function flash(el) { if (el) { el.classList.remove("ok"); void el.offsetWidth; el.classList.add("ok"); } }
 function setVal(wo, i, v) {
   const r = rowOf(wo);
   if (!r) return null;
   r.v[i] = v;
+  if (formWo === wo) fillForm();
   const td = $("wrap").querySelector(`tr[data-wo="${wo}"] td[data-i="${i}"]`);
-  if (td) td.outerHTML = cellHtml(D.cols[i], v, D.cols[i].locked);
-  return $("wrap").querySelector(`tr[data-wo="${wo}"] td[data-i="${i}"]`);
+  if (td) td.outerHTML = cellHtml(D.cols[i], v);
+  return formWo === wo ? $("fb").querySelector(`.fl[data-i="${i}"]`) : $("wrap").querySelector(`tr[data-wo="${wo}"] td[data-i="${i}"]`);
 }
-
 function toast(t) {
   $("tt").textContent = t;
-  $("tu").style.display = lastCid ? "" : "none";
+  $("tu").style.display = undoIds && undoIds.length ? "" : "none";
   $("toast").classList.add("show");
   clearTimeout(toastT);
-  toastT = setTimeout(() => $("toast").classList.remove("show"), 7000);
+  toastT = setTimeout(() => $("toast").classList.remove("show"), 8000);
 }
-
 $("tu").onclick = async () => {
-  if (!lastCid) return;
-  const cid = lastCid; lastCid = "";
-  $("tt").textContent = "⏳ بتراجع…";
+  if (!undoIds || !undoIds.length) return;
+  const ids = undoIds; undoIds = null;
+  $("tt").textContent = "⏳ بتراجع…"; $("tu").style.display = "none";
   let out;
-  try { out = await api({ undo: cid }); } catch (e) { out = { ok: false, error: e.message }; }
+  try { out = await api({ undo: ids.length === 1 ? ids[0] : ids }); } catch (e) { out = { ok: false, error: e.message }; }
   if (!out.ok) { haptic("error"); return toast("⚠️ " + out.error); }
-  haptic("success");
-  toast(out.msg);
-  load(true);
+  haptic("success"); toast(out.msg); load(true);
 };
 
-$("wrap").addEventListener("click", (e) => {
-  const td = e.target.closest("td");
-  if (td && !busy) openEditor(td);
-});
-$("shade").onclick = closeEditor;
-$("q").addEventListener("input", () => D && filter());
-$("ref").onclick = () => { closeEditor(); $("wrap").innerHTML = '<div id="msg"><div class="spin"></div>بحدّث…</div>'; load(); };
-function zoom(d) {
-  fs = Math.max(9, Math.min(20, fs + d));
-  document.documentElement.style.setProperty("--fs", fs + "px");
-  try { localStorage.setItem("sheet_fs", fs); } catch (e) {}
+// ---------------------------------------------------------------- شاشة الأمر كامل
+function openForm(wo) { formWo = wo; fillForm(); $("form").classList.add("show"); $("fb").scrollTop = 0; }
+function closeForm() {
+  $("form").classList.remove("show");
+  const tr = $("wrap").querySelector(`tr[data-wo="${formWo}"]`);
+  formWo = null;
+  if (tr) tr.scrollIntoView({ block: "nearest", inline: "nearest" });
 }
+function fillForm() {
+  const r = rowOf(formWo); if (!r) return closeForm();
+  const k = view.findIndex((x) => x.wo === formWo), lt = slaText(r.sla);
+  $("fw").textContent = formWo;
+  $("fs").textContent = `صف ${r.r}` + (k >= 0 ? ` · ${k + 1} من ${view.length}` : "") + (lt ? " · " + lt : r.sla && r.sla.t ? " · " + r.sla.t : "");
+  $("fp").disabled = k <= 0; $("fn").disabled = k < 0 || k >= view.length - 1;
+  $("fb").innerHTML = D.cols.slice(1).map((c) => {
+    const v = r.v[c.i] || "";
+    return `<button class="fl ${c.locked ? "lock" : ""}" data-i="${c.i}"><div class="k">${c.letter} · ${esc(c.name)}${c.kind === "dropdown" ? " ▾" : c.kind === "date" ? " 📅" : ""}</div><div class="v ${c.kind === "dropdown" ? tone(v) : ""}">${esc(v)}</div></button>`;
+  }).join("");
+}
+$("fb").onclick = (e) => { const b = e.target.closest(".fl"); if (b && !busy) openEditor([formWo], +b.dataset.i); };
+$("fx").onclick = closeForm;
+function step(d) { const k = view.findIndex((x) => x.wo === formWo); if (view[k + d]) { formWo = view[k + d].wo; fillForm(); $("fb").scrollTop = 0; } }
+$("fp").onclick = () => step(-1); $("fn").onclick = () => step(1);
+let sx0 = null, sy0 = 0;
+$("fb").addEventListener("touchstart", (e) => { sx0 = e.touches[0].clientX; sy0 = e.touches[0].clientY; }, { passive: true });
+$("fb").addEventListener("touchend", (e) => {
+  if (sx0 === null) return;
+  const dx = e.changedTouches[0].clientX - sx0, dy = e.changedTouches[0].clientY - sy0; sx0 = null;
+  if (Math.abs(dx) > 80 && Math.abs(dx) > 2 * Math.abs(dy)) step(dx > 0 ? 1 : -1);  // سحب يمين = اللي بعده (عربي)
+});
+
+// ---------------------------------------------------------------- تحديد كذا أمر
+function setSelecting(on) {
+  selecting = on; document.body.classList.toggle("selecting", on); $("selb").classList.toggle("on", on);
+  if (!on) picked.clear();
+  render(); updBulk();
+}
+function updBulk() { $("bn").textContent = picked.size ? `☑️ ${picked.size} محدد` : "المس أرقام الأوامر تحددها"; $("bed").disabled = !picked.size; }
+$("selb").onclick = () => D && setSelecting(!selecting);
+$("bx").onclick = () => setSelecting(false);
+$("ball").onclick = () => { const all = view.every((r) => picked.has(r.wo)); view.forEach((r) => all ? picked.delete(r.wo) : picked.add(r.wo)); render(); updBulk(); };
+$("bed").onclick = () => {
+  openSheet(`<div class="en">✏️ عدّل أنهي عمود لـ ${picked.size} أمر؟</div><div class="eo">هتختار القيمة بعد كده، وتقدر تتراجع.</div>
+    ${D.cols.slice(1).filter((c) => !c.locked).map((c) => `<button class="opt" data-i="${c.i}">${c.letter} · ${esc(c.name)}${c.kind === "dropdown" ? " ▾" : ""}</button>`).join("")}`);
+  $("sb").querySelectorAll(".opt").forEach((b) => b.onclick = () => openEditor([...picked], +b.dataset.i));
+};
+
+// ---------------------------------------------------------------- اللمس
+$("wrap").addEventListener("click", (e) => {
+  if (busy || !D) return;
+  const th = e.target.closest("thead tr.nam th");
+  if (th) return columnMenu(+th.dataset.i);
+  const td = e.target.closest("tbody td"); if (!td) return;
+  const tr = td.closest("tr"), wo = tr.dataset.wo; if (!wo) return;
+  if (selecting) { picked.has(wo) ? picked.delete(wo) : picked.add(wo); tr.classList.toggle("picked", picked.has(wo)); return updBulk(); }
+  if (td.classList.contains("c0")) return openForm(wo);
+  openEditor([wo], +td.dataset.i, td);
+});
+$("q").addEventListener("input", () => D && render());
+$("late").onclick = () => { if (D) { lateOnly = !lateOnly; render(); } };
+$("colb").onclick = () => D && columnsPanel();
+$("ref").onclick = () => { closeSheet(); $("wrap").innerHTML = '<div id="msg"><div class="spin"></div>بحدّث…</div>'; load(true); };
+function zoom(d) { fs = Math.max(9, Math.min(20, fs + d)); document.documentElement.style.setProperty("--fs", fs + "px"); store.set("fs", fs); }
 $("zi").onclick = () => zoom(1); $("zo").onclick = () => zoom(-1);
-if (tg && tg.BackButton) { tg.BackButton.onClick(() => (cur ? closeEditor() : tg.close())); tg.BackButton.show(); }
+if (tg && tg.BackButton) {
+  tg.BackButton.onClick(() => ($("sheet").classList.contains("show") ? closeSheet() : formWo ? closeForm() : selecting ? setSelecting(false) : tg.close()));
+  tg.BackButton.show();
+}
 load();
 </script>
 </body>
