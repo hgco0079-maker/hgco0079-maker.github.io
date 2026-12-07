@@ -19,7 +19,10 @@
     --fs: 13px;
   }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--fg); overflow: hidden;
+  html { height: 100%; }
+  /* الصفحة على قد الجزء اللي تليجرام بيعرضه فعلاً (على أندرويد الشاشة بتبقى أطول من اللي باين) */
+  body { position: relative; height: var(--app-h, var(--tg-viewport-stable-height, 100vh)); }
+  html, body { margin: 0; background: var(--bg); color: var(--fg); overflow: hidden;
     font-family: -apple-system, "Segoe UI", Tahoma, "Noto Naskh Arabic", sans-serif; }
   button { font-family: inherit; }
   #top { background: var(--bg2); padding: 6px 8px 4px; }
@@ -67,11 +70,11 @@
   .g { color: var(--green); } .r { color: var(--red); } .a { color: var(--amber); }
   .dd::before { content: "▾ "; opacity: .35; font-size: .8em; }
   /* اللوحة اللي بتطلع من تحت */
-  #sheet { position: fixed; left: 0; right: 0; bottom: 0; z-index: 12; background: var(--bg); border-radius: 16px 16px 0 0;
+  #sheet { position: absolute; left: 0; right: 0; bottom: 0; z-index: 12; background: var(--bg); border-radius: 16px 16px 0 0;
     box-shadow: 0 -6px 24px rgba(0,0,0,.22); padding: 14px 14px calc(14px + env(safe-area-inset-bottom)); transform: translateY(110%);
     transition: transform .2s ease; max-height: 78vh; display: flex; flex-direction: column; }
   #sheet.show { transform: none; }
-  #shade { position: fixed; inset: 0; background: rgba(0,0,0,.28); z-index: 11; display: none; }
+  #shade { position: absolute; inset: 0; background: rgba(0,0,0,.28); z-index: 11; display: none; }
   #shade.show { display: block; }
   .eh { font-size: 12px; color: var(--muted); }
   .en { font-size: 17px; font-weight: 700; margin: 2px 0 2px; }
@@ -92,7 +95,7 @@
   .btn:disabled { opacity: .5; }
   .err { color: var(--red); font-size: 13px; margin-top: 8px; min-height: 1em; }
   /* شاشة الأمر كامل */
-  #form { position: fixed; inset: 0; z-index: 8; background: var(--bg2); display: none; flex-direction: column; }
+  #form { position: absolute; inset: 0; z-index: 8; background: var(--bg2); display: none; flex-direction: column; }
   #form.show { display: flex; }
   #fh { display: flex; align-items: center; gap: 6px; padding: 8px; background: var(--bg); box-shadow: 0 1px 4px rgba(0,0,0,.08); }
   #fh .t { flex: 1; text-align: center; }
@@ -106,12 +109,12 @@
   .fl.lock { opacity: .6; }
   .fl .v:empty::after { content: "—"; color: var(--muted); }
   /* شريط التحديد */
-  #bulk { position: fixed; left: 0; right: 0; bottom: 0; z-index: 7; background: var(--bg); box-shadow: 0 -2px 10px rgba(0,0,0,.15);
+  #bulk { position: absolute; left: 0; right: 0; bottom: 0; z-index: 7; background: var(--bg); box-shadow: 0 -2px 10px rgba(0,0,0,.15);
     padding: 10px 10px calc(10px + env(safe-area-inset-bottom)); display: none; gap: 6px; align-items: center; }
   body.selecting #bulk { display: flex; }
   #bulk span { flex: 1; font-weight: 600; font-size: 14px; }
   #bulk .btn { flex: none; padding: 0 12px; height: 40px; font-size: 14px; }
-  #toast { position: fixed; left: 12px; right: 12px; bottom: 16px; z-index: 20; background: #1b2733; color: #fff; border-radius: 12px;
+  #toast { position: absolute; left: 12px; right: 12px; bottom: 16px; z-index: 20; background: #1b2733; color: #fff; border-radius: 12px;
     padding: 10px 12px; display: flex; align-items: center; gap: 8px; font-size: 14px; transform: translateY(180%); transition: transform .2s; }
   #toast.show { transform: none; }
   body.selecting #toast { bottom: 76px; }
@@ -170,8 +173,14 @@ let filters = {}, sort = null, lateOnly = false, hidden = new Set(store.get("hid
 let formWo = null, ed = null, fs = store.get("fs", 13);
 document.documentElement.style.setProperty("--fs", fs + "px");
 
+function fitHeight() {
+  const h = (tg && (tg.viewportStableHeight || tg.viewportHeight)) || innerHeight;
+  document.body.style.setProperty("--app-h", Math.min(h, innerHeight) + "px");
+}
+fitHeight();
+if (tg && tg.onEvent) tg.onEvent("viewportChanged", () => { fitHeight(); layout(); });
 function layout() { $("wrap").style.top = ($("top").offsetHeight + $("info").offsetHeight) + "px"; }
-addEventListener("resize", layout);
+addEventListener("resize", () => { fitHeight(); layout(); });
 function fail(t) { $("wrap").innerHTML = '<div id="msg">⚠️ ' + esc(t) + "</div>"; layout(); }
 
 async function api(body) {
