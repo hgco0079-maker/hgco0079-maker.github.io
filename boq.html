@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>حاسبة المقايسة</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+  :root {
+    --bg: var(--tg-theme-bg-color, #ffffff); --bg2: var(--tg-theme-secondary-bg-color, #f1f3f5);
+    --fg: var(--tg-theme-text-color, #1b2733); --muted: var(--tg-theme-hint-color, #7a8794);
+    --accent: var(--tg-theme-button-color, #1f7a4d); --accent-fg: var(--tg-theme-button-text-color, #ffffff);
+    --line: rgba(127,127,127,.25); --red: #c23b3b; --amber: #b87400; --green: #1d7a45; --yel: rgba(240,190,40,.16);
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html { height: 100%; }
+  body { position: relative; height: var(--app-h, var(--tg-viewport-stable-height, 100vh)); margin: 0; overflow: hidden;
+    background: var(--bg2); color: var(--fg); font-family: -apple-system, "Segoe UI", Tahoma, "Noto Naskh Arabic", sans-serif; font-size: 14px; }
+  button, input, select { font-family: inherit; font-size: 14px; color: var(--fg); }
+  #top { position: absolute; top: 0; left: 0; right: 0; background: var(--bg); padding: 8px 10px 0; box-shadow: 0 1px 4px rgba(0,0,0,.06); z-index: 3; }
+  .bar { display: flex; align-items: center; gap: 8px; }
+  #title { font-size: 16px; font-weight: 700; flex: 1; }
+  #wo { width: 120px; height: 32px; border: 1px solid var(--line); border-radius: 8px; padding: 0 8px; background: var(--bg2); font-variant-numeric: tabular-nums; }
+  #info { font-size: 12px; color: var(--muted); margin: 3px 0 6px; min-height: 1em; }
+  #tabs { display: flex; }
+  #tabs button { flex: 1; border: 0; background: none; padding: 9px 0; font-weight: 600; color: var(--muted); border-bottom: 3px solid transparent; }
+  #tabs button.on { color: var(--accent); border-color: var(--accent); }
+  #main { position: absolute; left: 0; right: 0; bottom: 58px; overflow: auto; padding: 10px; -webkit-overflow-scrolling: touch; }
+  #foot { position: absolute; left: 0; right: 0; bottom: 0; height: 58px; background: var(--bg); display: flex; align-items: center; gap: 8px;
+    padding: 0 10px calc(env(safe-area-inset-bottom)); box-shadow: 0 -1px 6px rgba(0,0,0,.08); z-index: 3; }
+  #tot { flex: 1; line-height: 1.25; }
+  #tot b { font-size: 16px; font-variant-numeric: tabular-nums; }
+  #tot small { display: block; color: var(--muted); font-size: 11px; }
+  .btn { height: 38px; border: 0; border-radius: 10px; padding: 0 12px; background: var(--bg2); font-weight: 600; white-space: nowrap; }
+  .btn.p { background: var(--accent); color: var(--accent-fg); }
+  .btn.s { height: 32px; padding: 0 10px; font-size: 13px; }
+  .btn:disabled { opacity: .5; }
+  .card { background: var(--bg); border-radius: 12px; padding: 10px; margin-bottom: 9px; border: 1px solid transparent; }
+  .card.ai { border-color: rgba(31,122,77,.35); }
+  .card.unsure { background: linear-gradient(var(--yel), var(--yel)), var(--bg); border-color: #e3a008; }
+  .grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin-top: 6px; }
+  .grid.g2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  label.f { display: flex; flex-direction: column; font-size: 11px; color: var(--muted); gap: 2px; }
+  .in { width: 100%; height: 36px; border: 1px solid var(--line); border-radius: 8px; padding: 0 8px; background: var(--bg2); }
+  .in.name { font-weight: 600; }
+  .row { display: flex; gap: 6px; align-items: center; }
+  .chk { display: flex; align-items: center; gap: 4px; font-size: 12px; color: var(--muted); }
+  .res { font-size: 11.5px; color: var(--muted); margin-top: 6px; line-height: 1.5; }
+  .res b { color: var(--fg); font-weight: 600; }
+  .tag { font-size: 10.5px; padding: 1px 6px; border-radius: 8px; background: var(--accent); color: var(--accent-fg); }
+  .tag.w { background: #e3a008; color: #fff; }
+  .x { border: 0; background: none; font-size: 16px; color: var(--muted); padding: 4px; }
+  h3 { font-size: 14px; margin: 14px 2px 6px; color: var(--muted); font-weight: 600; }
+  .note { background: var(--bg); border-right: 4px solid #e3a008; border-radius: 8px; padding: 8px 10px; margin-bottom: 8px; font-size: 13px; }
+  .note.r { border-color: var(--red); }
+  .kpi { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin-bottom: 10px; }
+  .kpi div { background: var(--bg); border-radius: 10px; padding: 8px; text-align: center; }
+  .kpi small { display: block; font-size: 11px; color: var(--muted); }
+  .kpi b { font-size: 14px; font-variant-numeric: tabular-nums; }
+  .ln { background: var(--bg); border-radius: 10px; padding: 8px 10px; margin-bottom: 6px; }
+  .ln .t { display: flex; justify-content: space-between; gap: 8px; }
+  .ln .c { font-weight: 700; font-variant-numeric: tabular-nums; }
+  .ln .d { font-size: 12px; color: var(--muted); margin: 2px 0 4px; }
+  .ln .q { display: flex; gap: 10px; font-size: 12.5px; font-variant-numeric: tabular-nums; flex-wrap: wrap; }
+  .ln .how { display: none; font-size: 12px; color: var(--muted); margin-top: 6px; border-top: 1px dashed var(--line); padding-top: 6px; line-height: 1.6; }
+  .ln.open .how { display: block; }
+  .up { color: var(--green); } .down { color: var(--red); }
+  .srch { margin-top: 6px; max-height: 240px; overflow: auto; }
+  .srch button { display: block; width: 100%; text-align: right; border: 0; border-bottom: 1px solid var(--line); background: none; padding: 8px 4px; font-size: 13px; }
+  .srch button b { font-variant-numeric: tabular-nums; }
+  #toast { position: absolute; left: 12px; right: 12px; bottom: 70px; z-index: 9; background: #1b2733; color: #fff; border-radius: 12px; padding: 10px 12px;
+    font-size: 14px; transform: translateY(260%); transition: transform .2s; }
+  #toast.show { transform: none; }
+  #toast:not(.show) { visibility: hidden; pointer-events: none; }
+  #shade { position: absolute; inset: 0; background: rgba(0,0,0,.3); z-index: 10; display: none; align-items: flex-end; }
+  #shade.show { display: flex; }
+  #sheet { background: var(--bg); width: 100%; border-radius: 16px 16px 0 0; padding: 14px; max-height: 80%; overflow: auto; }
+  .opt { display: block; width: 100%; text-align: right; border: 1px solid var(--line); background: var(--bg2); border-radius: 10px; padding: 11px 12px; margin-bottom: 7px; }
+  .empty { text-align: center; color: var(--muted); padding: 30px 10px; line-height: 1.8; }
+  .spin { width: 30px; height: 30px; border: 3px solid rgba(0,0,0,.1); border-top-color: var(--accent); border-radius: 50%; margin: 0 auto 10px; animation: s .8s linear infinite; }
+  @keyframes s { to { transform: rotate(360deg); } }
+</style>
+</head>
+<body>
+<div id="top">
+  <div class="bar"><div id="title">🧮 حاسبة المقايسة</div><input id="wo" inputmode="numeric" placeholder="رقم الأمر"></div>
+  <div id="info"></div>
+  <div id="tabs"><button data-t="seg" class="on">المقاطع</button><button data-t="cnt">العدادات والبنود</button><button data-t="res">النتيجة</button></div>
+</div>
+<div id="main"><div class="empty"><div class="spin"></div>بجهّز الحاسبة…</div></div>
+<div id="foot">
+  <div id="tot"><b>—</b><small id="st"></small></div>
+  <button class="btn" id="save">💾 حفظ</button>
+  <button class="btn p" id="exp">📄 Excel</button>
+</div>
+<div id="toast"></div>
+<div id="shade"><div id="sheet"></div></div>
+<script>
+const tg = window.Telegram && window.Telegram.WebApp;
+if (tg) { tg.ready(); tg.expand(); try { tg.disableVerticalSwipes && tg.disableVerticalSwipes(); } catch (e) {} }
+const src = new URLSearchParams(location.search).get("src");
+const init = (tg && tg.initData) || "";
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s == null ? "" : s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const n2 = (x, d = 2) => (Math.round((+x || 0) * 10 ** d) / 10 ** d).toLocaleString("en-US", { maximumFractionDigits: d });
+const haptic = (t) => { try { tg.HapticFeedback.notificationOccurred(t); } catch (e) {} };
+let S = null, D = null, R = null, tab = "seg", dirty = false, calcT = 0, saveT = 0, toastT = 0, busy = false;
+
+function fitHeight() {
+  const h = (tg && (tg.viewportStableHeight || tg.viewportHeight)) || innerHeight;
+  document.body.style.setProperty("--app-h", Math.min(h, innerHeight) + "px");
+  $("main").style.top = $("top").offsetHeight + "px";
+}
+fitHeight(); addEventListener("resize", fitHeight);
+if (tg && tg.onEvent) tg.onEvent("viewportChanged", fitHeight);
+
+async function api(body) {
+  const opt = { headers: { "X-Telegram-Init-Data": init } };
+  if (body) { opt.method = "POST"; opt.headers["Content-Type"] = "application/json"; opt.body = JSON.stringify(body); }
+  let r;
+  try { r = await fetch(src, opt); } catch (e) { throw new Error("مقدرتش أوصل للبوت. اتأكد إن الجهاز اللي عليه البوت شغال."); }
+  if (!r.ok) throw new Error(await r.text());
+  return r.json();
+}
+function toast(t, ms = 3500) { $("toast").textContent = t; $("toast").classList.add("show"); clearTimeout(toastT); toastT = setTimeout(() => $("toast").classList.remove("show"), ms); }
+function fail(t) { $("main").innerHTML = '<div class="empty">⚠️ ' + esc(t) + "</div>"; }
+
+async function openWo(wo) {
+  if (!src) return fail("افتح الحاسبة من زرار 🧮 في البوت.");
+  if (!init) return fail("الحاسبة بتتفتح من جوه تليجرام بس.");
+  $("main").innerHTML = '<div class="empty"><div class="spin"></div>بجيب بيانات الأمر…</div>';
+  try { S = await api(wo !== undefined ? { act: "open", wo } : null); } catch (e) { return fail(e.message); }
+  if (S.need_contract) return fail(S.msg);
+  D = S.draft; R = S.result; dirty = false;
+  $("wo").value = S.wo || "";
+  const i = S.info || {};
+  $("info").textContent = S.wo ? (i.found ? [i.site, [i.type, i.desc].filter(Boolean).join(" "), i.consultant, i.status].filter(Boolean).join(" · ") : "⚠️ الأمر ده مش موجود في الشيت") : "اكتب رقم أمر العمل فوق عشان تحفظ وتصدّر";
+  $("st").textContent = D.saved ? "محفوظ " + new Date(D.saved * 1000).toLocaleString("ar-EG", { hour: "2-digit", minute: "2-digit", day: "numeric", month: "numeric" }) : (S.wo ? "مسودة جديدة" : "");
+  fitHeight(); render();
+}
+$("wo").addEventListener("change", () => { const v = $("wo").value.replace(/\D/g, ""); if (v.length >= 6) openWo(v); });
+
+// ---------------------------------------------------------------- الحساب والحفظ
+function changed(now) {
+  dirty = true; $("st").textContent = "✏️ اتغير (لسه ماتحفظش)";
+  clearTimeout(calcT); calcT = setTimeout(calc, now ? 0 : 450);
+  clearTimeout(saveT); if (S.wo) saveT = setTimeout(() => save(true), 4000);
+}
+async function calc() {
+  try { const o = await api({ act: "calc", wo: S.wo, draft: D }); R = o.result; renderTotals(); if (tab === "res") renderRes(); else if (tab === "seg") paintSegRes(); }
+  catch (e) { toast("⚠️ " + e.message); }
+}
+async function save(auto) {
+  if (!S.wo) return auto ? null : toast("اكتب رقم أمر العمل فوق الأول.");
+  try {
+    const o = await api({ act: "save", wo: S.wo, draft: D });
+    if (!o.ok) return toast("⚠️ " + o.error);
+    R = o.result; dirty = false; $("st").textContent = "✅ محفوظ " + o.at; renderTotals();
+    if (!auto) { haptic("success"); toast("💾 اتحفظ"); }
+  } catch (e) { toast("⚠️ " + e.message); }
+}
+$("save").onclick = () => save(false);
+$("exp").onclick = () => {
+  if (!S.wo) return toast("اكتب رقم أمر العمل فوق الأول.");
+  sheet(`<b>📄 تصدير حساب الكميات</b><p style="color:var(--muted);font-size:13px">هيتبعتلك ملف Excel في شات البوت: بيانات التنفيذ، والمقاطع، وطريقة حساب كل بند.</p>
+    <button class="opt" id="e1">📄 ابعته في الشات بس</button><button class="opt" id="e2">📎 ابعته واحفظه على الأمر (بيانات تنفيذ)</button>`);
+  const go = async (saveDoc) => {
+    closeSheet(); toast("⏳ بجهّز الملف…", 20000);
+    try { const o = await api({ act: "export", wo: S.wo, draft: D, save_doc: saveDoc }); if (!o.ok) throw new Error(o.error); dirty = false; haptic("success"); toast(o.msg, 6000); $("st").textContent = "✅ محفوظ"; }
+    catch (e) { haptic("error"); toast("⚠️ " + e.message, 6000); }
+  };
+  $("e1").onclick = () => go(false); $("e2").onclick = () => go(true);
+};
+function renderTotals() {
+  if (!R) return;
+  const d = R.diff;
+  $("tot").querySelector("b").innerHTML = `${n2(R.total)} <span style="font-size:11px;font-weight:400;color:var(--muted)">ريال</span>` +
+    (R.total_boq ? ` <span class="${d >= 0 ? "up" : "down"}" style="font-size:12px">(${d >= 0 ? "+" : ""}${n2(d)})</span>` : "");
+}
+
+// ---------------------------------------------------------------- الواجهة
+document.querySelectorAll("#tabs button").forEach((b) => b.onclick = () => {
+  tab = b.dataset.t; document.querySelectorAll("#tabs button").forEach((x) => x.classList.toggle("on", x === b)); render(); $("main").scrollTop = 0;
+});
+function render() { renderTotals(); ({ seg: renderSeg, cnt: renderCnt, res: renderRes })[tab](); }
+const opts = (map, cur) => Object.entries(map).map(([k, v]) => `<option value="${k}" ${k === cur ? "selected" : ""}>${esc(v)}</option>`).join("");
+
+function segCard(s, i) {
+  const O = S.opts, asph = (s.surface || "asphalt") === "asphalt";
+  const mill = s.mill || (asph ? "1m" : "none");
+  return `<div class="card ${s.ai ? "ai" : ""} ${s.unsure ? "unsure" : ""}" data-i="${i}">
+    <div class="row"><b style="min-width:22px;color:var(--muted)">${i + 1}</b>
+      <input class="in name" data-k="name" value="${esc(s.name)}" placeholder="وصف المقطع (مثلاً: جنب محطة 19117)">
+      ${s.ai ? '<span class="tag">AI</span>' : ""}${s.unsure ? '<span class="tag w">راجعه</span>' : ""}
+      <button class="x" data-a="dup" title="نسخ">⧉</button><button class="x" data-a="del" title="مسح">✕</button></div>
+    <div class="grid">
+      <label class="f">الطول (م)<input class="in" data-k="length" type="number" inputmode="decimal" value="${s.length ?? ""}"></label>
+      <label class="f">الكابلات<input class="in" data-k="cables" type="number" inputmode="numeric" min="1" value="${s.cables ?? 1}"></label>
+      <label class="f">الجهد<select class="in" data-k="volt">${opts({ HT: "متوسط", LT: "منخفض" }, s.volt || "HT")}</select></label>
+    </div>
+    <div class="grid">
+      <label class="f">السطح<select class="in" data-k="surface">${opts(O.surfaces, s.surface || "asphalt")}</select></label>
+      ${asph ? `<label class="f">الكشط<select class="in" data-k="mill">${opts(O.mill, mill)}</select></label>` : ""}
+      ${asph && (mill === "lane" || mill === "full") ? `<label class="f">عرض الكشط<input class="in" data-k="mill_width" type="number" inputmode="decimal" value="${s.mill_width ?? (mill === "lane" ? O.rules.lane_width : "")}"></label>` : ""}
+      ${s.surface === "tiles" ? `<label class="f">نوع البلاط<select class="in" data-k="tile">${opts(O.tiles, s.tile || "ceramic")}</select></label>` : ""}
+      ${s.surface === "concrete" ? `<label class="f">الخرسانة<select class="in" data-k="concrete">${opts(O.concrete, s.concrete || "plain")}</select></label>` : ""}
+    </div>
+    <div class="grid g2">
+      <label class="f">الكابل<select class="in" data-k="cable">${opts(O.cables, s.cable || ((s.volt || "HT") === "HT" ? "HT500" : "LT300"))}</select></label>
+      <label class="f">الردم<select class="in" data-k="backfill">${opts({ new: "مواد جديدة (الأمانة)", spoil: "نواتج الحفر" }, s.backfill || "new")}</select></label>
+    </div>
+    <div class="row" style="margin-top:6px;gap:14px">
+      <label class="chk"><input type="checkbox" data-k="rock" ${s.rock ? "checked" : ""}> تربة صخرية</label>
+      ${asph ? `<label class="chk"><input type="checkbox" data-k="paver" ${s.paver === false ? "" : "checked"}> بالفرادة</label>` : ""}
+    </div>
+    ${s.note ? `<div class="res">📝 ${esc(s.note)}</div>` : ""}
+    <div class="res" data-res="${i}"></div></div>`;
+}
+function renderSeg() {
+  const segs = D.segments || [];
+  const docs = (S.docs || []).filter((d) => d.cat === "asbuilt" || d.cat === "notes" || d.cat === "drawing");
+  let h = `<div class="row" style="margin-bottom:9px"><button class="btn p" id="ai" style="flex:1">📸 اقرأ المقاطع من الازبلت</button><button class="btn" id="add">➕ مقطع</button></div>`;
+  (D.ai_notes || []).forEach((t) => h += `<div class="note">🤖 ${esc(t)}</div>`);
+  h += segs.length ? segs.map(segCard).join("") : `<div class="empty">مفيش مقاطع لسه.<br>اقرأها من الازبلت 📸 أو ضيفها ➕</div>`;
+  if (segs.length) {
+    const tl = segs.reduce((a, s) => a + (+s.length || 0), 0);
+    h += `<div class="card" style="text-align:center">إجمالي طول الحفرية: <b>${n2(tl)} م</b> · ${segs.length} مقطع</div><button class="btn" id="add2" style="width:100%">➕ مقطع</button>`;
+  }
+  $("main").innerHTML = h;
+  $("add").onclick = addSeg;
+  if ($("add2")) $("add2").onclick = addSeg;
+  $("ai").onclick = () => aiRead(docs);
+  paintSegRes();
+}
+function addSeg() {
+  const last = (D.segments || []).slice(-1)[0] || {};
+  D.segments = [...(D.segments || []), { name: "", length: "", cables: last.cables || 1, volt: last.volt || "HT", surface: "asphalt", mill: "1m", cable: last.cable || "HT500", backfill: last.backfill || "new" }];
+  renderSeg(); changed();
+  setTimeout(() => { const c = $("main").querySelectorAll(".card[data-i]"); const el = c[c.length - 1]; if (el) { el.scrollIntoView({ block: "center" }); el.querySelector("[data-k=length]").focus(); } }, 50);
+}
+function paintSegRes() {
+  if (!R) return;
+  const by = {}; (R.segments || []).forEach((s) => by[s.i] = s);
+  $("main").querySelectorAll("[data-res]").forEach((el) => {
+    const s = by[+el.dataset.res + 1];
+    el.innerHTML = s ? `عرض الحفرية <b>${s.w}</b> · ` + Object.entries(s.items).map(([c, q]) => `${c}: <b>${n2(q)}</b>`).join(" · ") : "";
+  });
+}
+$("main").addEventListener("input", (e) => onField(e, false));
+$("main").addEventListener("change", (e) => onField(e, true));
+function onField(e, commit) {
+  const el = e.target, card = el.closest(".card[data-i]");
+  if (!card || !el.dataset.k) return;
+  const s = D.segments[+card.dataset.i], k = el.dataset.k;
+  let v = el.type === "checkbox" ? el.checked : el.value;
+  if (["length", "cables", "mill_width"].includes(k)) v = v === "" ? "" : +v;
+  s[k] = v; delete s.unsure; card.classList.remove("unsure");
+  if (k === "volt") s.cable = v === "HT" ? "HT500" : "LT300";
+  if (k === "surface") s.mill = v === "asphalt" ? "1m" : "none";
+  if (k === "mill" && v === "lane" && !s.mill_width) s.mill_width = S.opts.rules.lane_width;
+  if (commit && ["surface", "mill", "volt"].includes(k)) { const y = $("main").scrollTop; renderSeg(); $("main").scrollTop = y; }
+  changed();
+}
+$("main").addEventListener("click", (e) => {
+  const b = e.target.closest("[data-a]"); if (!b) return;
+  const card = b.closest(".card[data-i]"); if (!card) return;
+  const i = +card.dataset.i;
+  if (b.dataset.a === "del") { D.segments.splice(i, 1); }
+  if (b.dataset.a === "dup") { D.segments.splice(i + 1, 0, { ...D.segments[i], name: "", ai: false, unsure: false }); }
+  const y = $("main").scrollTop; renderSeg(); $("main").scrollTop = y; changed();
+});
+
+// 📸 قراءة الازبلت
+function aiRead(docs) {
+  if (!S.wo) return toast("اكتب رقم أمر العمل فوق الأول.");
+  if (!docs.length) return toast("مفيش ازبلت مرفوع على الأمر ده. ارفعه من البوت (📎 إرفاق مستند) وارجع هنا.", 6000);
+  sheet(`<b>📸 اختار الرسمة</b><p style="color:var(--muted);font-size:13px">الذكاء الاصطناعي هيقرا المقاطع من الرسمة كمسودة، وانت تراجعها. ${(D.segments || []).length ? "المقاطع الحالية هتتبدّل." : ""}</p>` +
+    docs.map((d, k) => `<button class="opt" data-d="${k}">📄 ${esc(d.name)}</button>`).join(""));
+  $("sheet").querySelectorAll("[data-d]").forEach((b) => b.onclick = async () => {
+    const d = docs[+b.dataset.d]; closeSheet();
+    $("main").innerHTML = '<div class="empty"><div class="spin"></div>🤖 بقرا الرسمة… (ممكن ياخد نص دقيقة)</div>';
+    try {
+      const o = await api({ act: "read", wo: S.wo, doc: d.id });
+      if (!o.ok) throw new Error(o.error);
+      const L = D.segments && D.segments[0] ? D.segments[0] : {};
+      D.segments = o.segments.map((s) => ({ volt: "HT", cable: "HT500", backfill: "new", ...s }));
+      D.counts = { ...(D.counts || {}), stations: o.stations, joints: o.joints };
+      D.ai_notes = [`اتقرا ${o.segments.length} مقطع من «${d.name}». راجع كل مقطع، والصفرا الذكاء الاصطناعي مش متأكد منها.`, ...o.notes];
+      if ((o.table || []).length) D.ai_table = o.table;
+      haptic("success"); renderSeg(); changed(true);
+    } catch (e) { haptic("error"); toast("⚠️ " + e.message, 7000); renderSeg(); }
+  });
+}
+
+// ---------------------------------------------------------------- العدادات والبنود
+function renderCnt() {
+  const c = D.counts || (D.counts = { stations: 0, joints: 0 }), O = S.opts;
+  D.pits = D.pits || []; D.items = D.items || []; D.boq = D.boq || {};
+  let h = `<h3>🔌 التمديدات والوصلات</h3><div class="card"><div class="grid">
+    <label class="f">محطات فيها تمديد<input class="in" data-c="stations" type="number" inputmode="numeric" value="${c.stations || 0}"></label>
+    <label class="f">وصلات<input class="in" data-c="joints" type="number" inputmode="numeric" value="${c.joints || 0}"></label>
+    <label class="f">الكابل الأساسي<select class="in" data-c="main_cable">${opts(O.cables, D.main_cable || "HT500")}</select></label></div>
+    <div class="res">التمديد: ${O.rules.ext_station}م لكل محطة و${O.rules.ext_joint}م لكل وصلة بيتضافوا على الكابل الأساسي، وكل وصلة بتطلع بند لحام.</div></div>
+    <h3>⛏️ حفر الوصلات (مربعات اللحام)</h3>` +
+    D.pits.map((p, i) => `<div class="card" data-p="${i}"><div class="grid" style="grid-template-columns:repeat(4,minmax(0,1fr)) auto">
+      <label class="f">العدد<input class="in" data-pk="count" type="number" value="${p.count ?? 1}"></label>
+      <label class="f">الطول<input class="in" data-pk="l" type="number" inputmode="decimal" value="${p.l ?? 3}"></label>
+      <label class="f">العرض<input class="in" data-pk="w" type="number" inputmode="decimal" value="${p.w ?? 2}"></label>
+      <label class="f">العمق<input class="in" data-pk="d" type="number" inputmode="decimal" value="${p.d ?? 0.8}"></label>
+      <button class="x" data-pdel="${i}">✕</button></div>
+      <div class="res">= <b data-pv>${n2((p.count || 0) * (p.l || 0) * (p.w || 0) * (p.d || 0), 3)}</b> م³ (حفر تكعيبي مسفلت)</div></div>`).join("") +
+    `<button class="btn s" id="padd">➕ حفر وصلات</button>
+    <h3>➕ بنود يدوية (نهايات، مولدات، اختبارات…)</h3>` +
+    D.items.map((it, i) => `<div class="card" data-it="${i}"><div class="row"><b style="font-variant-numeric:tabular-nums">${esc(it.code)}</b>
+      <span style="flex:1;font-size:12px;color:var(--muted)">${esc(it.desc || "")}</span>
+      <input class="in" data-ik="qty" type="number" inputmode="decimal" value="${it.qty ?? ""}" style="width:80px"><button class="x" data-idel="${i}">✕</button></div></div>`).join("") +
+    `<div class="card"><input class="in" id="q" placeholder="🔎 دوّر في العقد: رقم البند أو كلمة (نهاية، مولد…)"><div class="srch" id="qr"></div></div>
+    ${(D.ai_table || []).length ? `<div class="note">🤖 جدول البنود اللي على الرسمة:<br>${D.ai_table.map((t) => esc(t.text) + (t.qty ? " — <b>" + esc(t.qty) + "</b>" : "")).join("<br>")}</div>` : ""}
+    <h3>📋 المقايسة الأساسية (كميات الكهربا)</h3><div class="card">` +
+    Object.entries(D.boq).map(([code, q]) => `<div class="row" style="margin-bottom:5px"><b style="flex:1;font-variant-numeric:tabular-nums">${esc(code)}</b>
+      <input class="in" data-bk="${esc(code)}" type="number" inputmode="decimal" value="${q}" style="width:100px"><button class="x" data-bdel="${esc(code)}">✕</button></div>`).join("") +
+    `<div class="row"><input class="in" id="bc" inputmode="numeric" placeholder="رقم البند"><input class="in" id="bq" type="number" inputmode="decimal" placeholder="الكمية" style="width:100px"><button class="btn s" id="badd">➕</button></div>
+    <div class="res">الكميات دي بتتقارن بالمحسوب في «النتيجة».</div></div>`;
+  $("main").innerHTML = h;
+  $("main").querySelectorAll("[data-c]").forEach((el) => el.onchange = el.oninput = () => {
+    if (el.dataset.c === "main_cable") D.main_cable = el.value; else c[el.dataset.c] = +el.value || 0; changed();
+  });
+  $("main").querySelectorAll("[data-pk]").forEach((el) => el.oninput = () => {
+    const box = el.closest("[data-p]"), p = D.pits[+box.dataset.p]; p[el.dataset.pk] = +el.value;
+    box.querySelector("[data-pv]").textContent = n2((p.count || 0) * (p.l || 0) * (p.w || 0) * (p.d || 0), 3); changed();
+  });
+  $("main").querySelectorAll("[data-pdel]").forEach((el) => el.onclick = () => { D.pits.splice(+el.dataset.pdel, 1); renderCnt(); changed(); });
+  $("padd").onclick = () => { D.pits.push({ count: 1, l: 3, w: 2, d: 0.8 }); renderCnt(); changed(); };
+  $("main").querySelectorAll("[data-ik]").forEach((el) => el.oninput = () => { D.items[+el.closest("[data-it]").dataset.it].qty = +el.value; changed(); });
+  $("main").querySelectorAll("[data-idel]").forEach((el) => el.onclick = () => { D.items.splice(+el.dataset.idel, 1); renderCnt(); changed(); });
+  $("main").querySelectorAll("[data-bk]").forEach((el) => el.oninput = () => { D.boq[el.dataset.bk] = +el.value; changed(); });
+  $("main").querySelectorAll("[data-bdel]").forEach((el) => el.onclick = () => { delete D.boq[el.dataset.bdel]; renderCnt(); changed(); });
+  $("badd").onclick = () => { const c2 = $("bc").value.replace(/\D/g, ""); if (!c2) return; D.boq[c2] = +$("bq").value || 0; renderCnt(); changed(); };
+  let qT = 0;
+  $("q").oninput = () => { clearTimeout(qT); const q = $("q").value.trim(); if (q.length < 2) return $("qr").innerHTML = ""; qT = setTimeout(async () => {
+    try { const o = await api({ act: "search", q }); $("qr").innerHTML = o.items.map((it, k) => `<button data-k="${k}"><b>${it.code}</b> · ${esc(it.desc)} <span style="color:var(--muted)">(${esc(it.unit)} · ${it.price})</span></button>`).join("") || '<div class="res">مفيش نتايج.</div>';
+      $("qr").querySelectorAll("button").forEach((b) => b.onclick = () => { const it = o.items[+b.dataset.k]; D.items.push({ code: it.code, desc: it.desc, qty: 1 }); renderCnt(); changed(); });
+    } catch (e) { toast("⚠️ " + e.message); } }, 350); };
+}
+
+// ---------------------------------------------------------------- النتيجة
+function renderRes() {
+  if (!R) return;
+  let h = `<div class="kpi"><div><small>المنفذ</small><b>${n2(R.total)}</b></div><div><small>المقايسة</small><b>${n2(R.total_boq)}</b></div>
+    <div><small>الفرق</small><b class="${R.diff >= 0 ? "up" : "down"}">${R.diff >= 0 ? "+" : ""}${n2(R.diff)}</b></div></div>`;
+  (R.warnings || []).forEach((w) => h += `<div class="note r">⚠️ ${esc(w)}</div>`);
+  h += R.lines.length ? R.lines.map((l) => {
+    const d = l.qty - l.boq, pct = l.unit === "%";
+    return `<div class="ln"><div class="t"><span class="c">${l.code}</span><b style="font-variant-numeric:tabular-nums">${n2(l.value)}</b></div>
+      <div class="d">${esc(l.desc)}</div>
+      <div class="q"><span>المنفذ: <b>${n2(l.qty, 3)}</b> ${esc(pct ? "ريال" : l.unit)}</span>${l.boq ? `<span>المقايسة: ${n2(l.boq, 3)}</span>` : ""}
+        ${l.boq || d ? `<span class="${d >= 0 ? "up" : "down"}">${d >= 0 ? "+" : ""}${n2(d, 3)}</span>` : ""}<span style="color:var(--muted)">× ${pct ? n2(l.price * 100, 2) + "%" : n2(l.price)}</span></div>
+      <div class="how">${(l.how || []).map(esc).join("<br>")}</div></div>`;
+  }).join("") : `<div class="empty">لسه مفيش بنود. ضيف مقاطع في «المقاطع».</div>`;
+  h += `<div class="res" style="text-align:center;margin:10px 0">المس أي بند تشوف اتحسب إزاي · الأسعار: ${esc(R.region)} · من غير ضريبة</div>`;
+  $("main").innerHTML = h;
+  $("main").querySelectorAll(".ln").forEach((el) => el.onclick = () => el.classList.toggle("open"));
+}
+
+// ---------------------------------------------------------------- اللوحة اللي بتطلع من تحت
+function sheet(html) { $("sheet").innerHTML = html; $("shade").classList.add("show"); }
+function closeSheet() { $("shade").classList.remove("show"); }
+$("shade").onclick = (e) => { if (e.target === $("shade")) closeSheet(); };
+if (tg && tg.BackButton) {
+  tg.BackButton.onClick(() => { if ($("shade").classList.contains("show")) return closeSheet(); if (dirty && S && S.wo) save(true); tg.close(); });
+  tg.BackButton.show();
+}
+openWo();
+</script>
+</body>
+</html>
