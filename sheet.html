@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>الشيت</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+  :root {
+    --bg: var(--tg-theme-bg-color, #ffffff);
+    --bg2: var(--tg-theme-secondary-bg-color, #f1f3f5);
+    --fg: var(--tg-theme-text-color, #1b2733);
+    --muted: var(--tg-theme-hint-color, #7a8794);
+    --accent: var(--tg-theme-button-color, #1f7a4d);
+    --accent-fg: var(--tg-theme-button-text-color, #ffffff);
+    --line: rgba(127,127,127,.28);
+    --head: rgba(127,127,127,.12);
+    --sel: rgba(31,122,77,.16);
+    --fs: 13px;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--fg); overflow: hidden;
+    font-family: -apple-system, "Segoe UI", Tahoma, "Noto Naskh Arabic", sans-serif; }
+  #top { display: flex; gap: 6px; align-items: center; padding: 8px; background: var(--bg2); }
+  #top h1 { font-size: 15px; margin: 0 4px 0 0; white-space: nowrap; }
+  #q { flex: 1; min-width: 0; height: 34px; border: 1px solid var(--line); border-radius: 9px; padding: 0 10px;
+    font-size: 14px; background: var(--bg); color: var(--fg); }
+  .ib { height: 34px; min-width: 34px; border: 0; border-radius: 9px; background: var(--bg); color: var(--fg); font-size: 15px; }
+  #info { font-size: 11px; color: var(--muted); padding: 3px 10px; background: var(--bg2); border-bottom: 1px solid var(--line); }
+  #wrap { position: absolute; top: 72px; bottom: 0; left: 0; right: 0; overflow: auto; -webkit-overflow-scrolling: touch; }
+  table { border-collapse: separate; border-spacing: 0; font-size: var(--fs); }
+  th, td { border-left: 1px solid var(--line); border-bottom: 1px solid var(--line); padding: 0 8px; height: 2.6em;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 16em; min-width: 6em; text-align: right; }
+  thead th { position: sticky; top: 0; z-index: 3; background: var(--bg2); font-weight: 600; }
+  thead tr.let th { height: 1.7em; font-size: .78em; color: var(--muted); text-align: center; font-weight: 500; }
+  thead tr.nam th { top: 1.7em; white-space: normal; line-height: 1.25; height: 3em; vertical-align: middle; }
+  .c0 { position: sticky; right: 0; z-index: 2; background: var(--bg2); font-weight: 700; min-width: 7.6em;
+    border-left: 2px solid var(--line); font-variant-numeric: tabular-nums; }
+  thead .c0 { z-index: 4; }
+  .c0 small { display: block; font-size: .72em; color: var(--muted); font-weight: 400; line-height: 1; }
+  td { cursor: pointer; background: var(--bg); }
+  td.lock { cursor: default; color: var(--muted); }
+  td.empty::after { content: "—"; color: var(--muted); opacity: .5; }
+  tr.focus td { background: var(--sel); }
+  tr.focus .c0 { background: var(--accent); color: var(--accent-fg); }
+  tr.focus .c0 small { color: var(--accent-fg); opacity: .8; }
+  td.on { outline: 2px solid var(--accent); outline-offset: -2px; }
+  td.ok { animation: ok 1.4s ease-out; }
+  @keyframes ok { 0% { background: #2e9d5b; color: #fff; } 100% { } }
+  .g { color: #1d7a45; } .r { color: #c23b3b; } .a { color: #a86b00; }
+  .dd::before { content: "▾ "; opacity: .35; font-size: .8em; }
+  /* محرر الخانة */
+  #sheet { position: fixed; left: 0; right: 0; bottom: 0; z-index: 10; background: var(--bg); border-radius: 16px 16px 0 0;
+    box-shadow: 0 -6px 24px rgba(0,0,0,.22); padding: 14px 14px calc(14px + env(safe-area-inset-bottom)); transform: translateY(110%);
+    transition: transform .2s ease; max-height: 72vh; display: flex; flex-direction: column; }
+  #sheet.show { transform: none; }
+  #shade { position: fixed; inset: 0; background: rgba(0,0,0,.28); z-index: 9; display: none; }
+  #shade.show { display: block; }
+  #eh { font-size: 12px; color: var(--muted); }
+  #en { font-size: 17px; font-weight: 700; margin: 2px 0 2px; }
+  #eo { font-size: 13px; color: var(--muted); margin-bottom: 10px; }
+  #eb { overflow: auto; flex: 1; }
+  .opt { display: block; width: 100%; text-align: right; border: 1px solid var(--line); background: var(--bg2); color: var(--fg);
+    border-radius: 10px; padding: 11px 12px; margin-bottom: 7px; font-size: 15px; }
+  .opt.cur { border: 2px solid var(--accent); font-weight: 700; }
+  .inp { width: 100%; height: 44px; border: 1px solid var(--line); border-radius: 10px; padding: 0 12px; font-size: 16px;
+    background: var(--bg2); color: var(--fg); }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+  .chip { border: 1px solid var(--line); background: var(--bg2); color: var(--fg); border-radius: 16px; padding: 6px 11px; font-size: 13px; }
+  .row { display: flex; gap: 8px; margin-top: 10px; }
+  .btn { flex: 1; height: 44px; border: 0; border-radius: 11px; font-size: 15px; font-weight: 600; background: var(--bg2); color: var(--fg); }
+  .btn.p { background: var(--accent); color: var(--accent-fg); }
+  .btn:disabled { opacity: .5; }
+  #err { color: #c23b3b; font-size: 13px; margin-top: 8px; min-height: 1em; }
+  #toast { position: fixed; left: 12px; right: 12px; bottom: 16px; z-index: 20; background: #1b2733; color: #fff; border-radius: 12px;
+    padding: 10px 12px; display: flex; align-items: center; gap: 8px; font-size: 14px; transform: translateY(160%); transition: transform .2s; }
+  #toast.show { transform: none; }
+  #toast span { flex: 1; }
+  #toast button { border: 0; background: rgba(255,255,255,.16); color: #fff; border-radius: 8px; height: 32px; padding: 0 10px; font-size: 14px; }
+  #msg { padding: 70px 24px; text-align: center; color: var(--muted); line-height: 1.8; }
+  .spin { width: 32px; height: 32px; border: 3px solid rgba(0,0,0,.1); border-top-color: var(--accent); border-radius: 50%;
+    margin: 0 auto 12px; animation: s .8s linear infinite; }
+  @keyframes s { to { transform: rotate(360deg); } }
+</style>
+</head>
+<body>
+<div id="top">
+  <h1 id="title">📋 الشيت</h1>
+  <input id="q" type="search" placeholder="🔎 دوّر: رقم أمر، موقع، استشاري…">
+  <button class="ib" id="zo" title="تصغير">−</button><button class="ib" id="zi" title="تكبير">+</button>
+  <button class="ib" id="ref" title="تحديث">🔄</button>
+</div>
+<div id="info"></div>
+<div id="wrap"><div id="msg"><div class="spin"></div>بجيب الشيت…</div></div>
+<div id="shade"></div>
+<div id="sheet">
+  <div id="eh"></div><div id="en"></div><div id="eo"></div>
+  <div id="eb"></div>
+  <div id="err"></div>
+</div>
+<div id="toast"><span id="tt"></span><button id="tu">↩️ تراجع</button></div>
+<script>
+const tg = window.Telegram && window.Telegram.WebApp;
+if (tg) { tg.ready(); tg.expand(); try { tg.disableVerticalSwipes && tg.disableVerticalSwipes(); } catch (e) {} }
+const src = new URLSearchParams(location.search).get("src");
+const init = (tg && tg.initData) || "";
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s == null ? "" : s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const haptic = (t) => { try { tg.HapticFeedback.notificationOccurred(t); } catch (e) {} };
+let D = null, cur = null, busy = false, toastT = 0, lastCid = "", fs = 13;
+try { fs = +localStorage.getItem("sheet_fs") || 13; } catch (e) {}
+document.documentElement.style.setProperty("--fs", fs + "px");
+
+function layout() { $("wrap").style.top = ($("top").offsetHeight + $("info").offsetHeight) + "px"; }
+addEventListener("resize", layout);
+
+function fail(t) { $("wrap").innerHTML = '<div id="msg">⚠️ ' + esc(t) + "</div>"; }
+
+async function api(body) {
+  const opt = { headers: { "X-Telegram-Init-Data": init } };
+  if (body) { opt.method = "POST"; opt.headers["Content-Type"] = "application/json"; opt.body = JSON.stringify(body); }
+  let r;
+  try { r = await fetch(src, opt); } catch (e) { throw new Error("مقدرتش أوصل للبوت. اتأكد إن الجهاز اللي عليه البوت شغال."); }
+  if (!r.ok) throw new Error(await r.text());
+  return r.json();
+}
+
+async function load(keep) {
+  if (!src) return fail("افتح الشيت من زرار 📋 في البوت.");
+  if (!init) return fail("الشيت بيتفتح من جوه تليجرام بس.");
+  const w = $("wrap"), sx = w.scrollLeft, sy = w.scrollTop;
+  try { D = await api(); } catch (e) { return fail(e.message); }
+  $("title").textContent = "📋 " + D.title;
+  render();
+  if (keep) { w.scrollLeft = sx; w.scrollTop = sy; } else if (D.focus) goFocus();
+}
+
+function tone(v) {
+  if (!v) return "";
+  if (/(غير|لم |^لم|ملغ|مرفوض|لا يوجد|متأخر)/.test(v)) return "r";
+  if (/(جزئي|انتظار|تخطيط|جاري|تحت|قيد|باقي|مسلم للاستشاري)/.test(v)) return "a";
+  if (/(^منفذ|معتمد|مسلم|^تم|مرفق|منتهي|مكتمل|نهائي)/.test(v)) return "g";
+  return "";
+}
+
+function cellHtml(c, v, lock) {
+  const cls = [lock ? "lock" : "", v ? "" : "empty", c.kind === "dropdown" && !lock ? "dd" : "", c.kind === "dropdown" ? tone(v) : ""].join(" ").trim();
+  return `<td class="${cls}" data-i="${c.i}" title="${esc(v)}">${esc(v)}</td>`;
+}
+
+function render() {
+  const cols = D.cols;
+  let h = '<table><thead><tr class="let">' + cols.map((c, k) => `<th class="${k ? "" : "c0"}">${c.letter}</th>`).join("") + "</tr>";
+  h += '<tr class="nam">' + cols.map((c, k) => `<th class="${k ? "" : "c0"}">${esc(c.name)}${c.kind === "dropdown" ? " ▾" : c.kind === "date" ? " 📅" : ""}</th>`).join("") + "</tr></thead><tbody>";
+  for (const r of D.rows) {
+    h += `<tr data-wo="${r.wo}" class="${r.wo === D.focus ? "focus" : ""}"><td class="c0" data-i="0">${esc(r.v[0])}<small>صف ${r.r}</small></td>` +
+      cols.slice(1).map((c) => cellHtml(c, r.v[c.i], c.locked)).join("") + "</tr>";
+  }
+  $("wrap").innerHTML = h + "</tbody></table>";
+  filter();
+}
+
+function filter() {
+  const q = $("q").value.trim().toLowerCase();
+  let n = 0;
+  for (const tr of $("wrap").querySelectorAll("tbody tr")) {
+    const show = !q || tr.textContent.toLowerCase().includes(q);
+    tr.style.display = show ? "" : "none";
+    n += show;
+  }
+  $("info").textContent = `${n} أمر${q ? " مطابق" : ""} · المس أي خانة عشان تعدّلها · آخر تحديث ${D.at}`;
+  layout();
+}
+
+function goFocus() {
+  const tr = $("wrap").querySelector(`tr[data-wo="${D.focus}"]`);
+  if (tr) tr.scrollIntoView({ block: "center", inline: "nearest" });
+}
+
+// ---------------------------------------------------------------- المحرر
+function rowOf(wo) { return D.rows.find((r) => r.wo === wo); }
+
+function openEditor(td) {
+  const tr = td.closest("tr"), i = +td.dataset.i, wo = tr.dataset.wo, c = D.cols[i];
+  if (!i || c.locked) return;
+  const r = rowOf(wo), v = r.v[i];
+  document.querySelectorAll("td.on").forEach((x) => x.classList.remove("on"));
+  td.classList.add("on");
+  cur = { wo, i, c, old: v, td };
+  $("toast").classList.remove("show");
+  $("eh").textContent = `أمر العمل ${wo} · صف ${r.r} · عمود ${c.letter}`;
+  $("en").textContent = c.name;
+  $("eo").textContent = "دلوقتي: " + (v || "فاضي");
+  $("err").textContent = "";
+  const b = $("eb");
+  if (c.kind === "dropdown") {
+    b.innerHTML = c.options.map((o, k) => `<button class="opt ${o === v ? "cur" : ""}" data-k="${k}">${o === v ? "✓ " : ""}${esc(o)}</button>`).join("") +
+      '<div class="row"><button class="btn" id="clr">🧹 فضّي الخانة</button><button class="btn" id="cx">إلغاء</button></div>';
+    b.querySelectorAll(".opt").forEach((x) => x.onclick = () => save(c.options[+x.dataset.k]));
+  } else {
+    let type = "text", val = v, extra = "";
+    if (c.kind === "date") {
+      type = "date";
+      const m = toLatin(v).match(/(\d{4})\D(\d{1,2})\D(\d{1,2})/) || toLatin(v).match(/(\d{1,2})\D(\d{1,2})\D(\d{4})/);
+      val = m ? (m[1].length === 4 ? `${m[1]}-${m[2].padStart(2, "0")}-${m[3].padStart(2, "0")}` : `${m[3]}-${m[2].padStart(2, "0")}-${m[1].padStart(2, "0")}`) : "";
+      extra = '<div class="chips"><button class="chip" id="today">📅 النهارده</button></div>';
+    } else if (c.kind === "money") {
+      type = "text"; val = moneyNum(v);
+    } else {
+      const sug = ((D.suggest || {})[c.i] || []).filter((s) => s !== v);
+      if (sug.length) extra = '<div class="chips">' + sug.map((s, k) => `<button class="chip" data-s="${k}">${esc(s)}</button>`).join("") + "</div>";
+    }
+    b.innerHTML = `<input class="inp" id="iv" type="${type}" ${c.kind === "money" ? 'inputmode="decimal"' : ""} value="${esc(val)}">` + extra +
+      '<div class="row"><button class="btn p" id="ok">💾 حفظ</button><button class="btn" id="clr">🧹 فضّي</button><button class="btn" id="cx">إلغاء</button></div>';
+    const iv = $("iv");
+    $("ok").onclick = () => save(c.kind === "date" ? (iv.value || "").replace(/-/g, "/") : iv.value);
+    iv.onkeydown = (e) => { if (e.key === "Enter") $("ok").click(); };
+    if ($("today")) $("today").onclick = () => save("النهارده");
+    b.querySelectorAll(".chip[data-s]").forEach((x) => x.onclick = () => save(D.suggest[c.i].filter((s) => s !== v)[+x.dataset.s]));
+    setTimeout(() => { if (c.kind !== "date") iv.focus(); }, 220);
+  }
+  $("clr").onclick = () => save("");
+  $("cx").onclick = closeEditor;
+  $("sheet").classList.add("show"); $("shade").classList.add("show");
+}
+
+function closeEditor() {
+  $("sheet").classList.remove("show"); $("shade").classList.remove("show");
+  if (cur && cur.td) cur.td.classList.remove("on");
+  cur = null;
+}
+
+function toLatin(s) { return String(s || "").replace(/[٠-٩]/g, (d) => "٠١٢٣٤٥٦٧٨٩".indexOf(d)); }
+function moneyNum(s) {
+  s = toLatin(s).replace(/[٬,\s]/g, "").replace(/٫/g, ".").replace(/[^\d.]/g, "");
+  return s.replace(/\.0+$/, "");
+}
+
+async function save(value) {
+  if (!cur || busy) return;
+  busy = true;
+  $("sheet").querySelectorAll("button").forEach((x) => x.disabled = true);
+  $("err").textContent = "⏳ بحفظ في الشيت…";
+  const { wo, i, old, c } = cur;
+  let out;
+  try { out = await api({ wo, i, value, old }); }
+  catch (e) { out = { ok: false, error: e.message }; }
+  busy = false;
+  $("sheet").querySelectorAll("button").forEach((x) => x.disabled = false);
+  if (!out.ok) {
+    haptic("error");
+    $("err").textContent = "⚠️ " + out.error;
+    if (out.conflict) { setVal(wo, i, out.value); cur.old = out.value; $("eo").textContent = "دلوقتي: " + (out.value || "فاضي"); }
+    return;
+  }
+  haptic("success");
+  const td = setVal(wo, i, out.value);
+  closeEditor();
+  if (td) { td.classList.remove("ok"); void td.offsetWidth; td.classList.add("ok"); }
+  lastCid = out.cid;
+  toast(`✅ ${c.name}: ${out.value || "فاضي"}`);
+}
+
+function setVal(wo, i, v) {
+  const r = rowOf(wo);
+  if (!r) return null;
+  r.v[i] = v;
+  const td = $("wrap").querySelector(`tr[data-wo="${wo}"] td[data-i="${i}"]`);
+  if (td) td.outerHTML = cellHtml(D.cols[i], v, D.cols[i].locked);
+  return $("wrap").querySelector(`tr[data-wo="${wo}"] td[data-i="${i}"]`);
+}
+
+function toast(t) {
+  $("tt").textContent = t;
+  $("tu").style.display = lastCid ? "" : "none";
+  $("toast").classList.add("show");
+  clearTimeout(toastT);
+  toastT = setTimeout(() => $("toast").classList.remove("show"), 7000);
+}
+
+$("tu").onclick = async () => {
+  if (!lastCid) return;
+  const cid = lastCid; lastCid = "";
+  $("tt").textContent = "⏳ بتراجع…";
+  let out;
+  try { out = await api({ undo: cid }); } catch (e) { out = { ok: false, error: e.message }; }
+  if (!out.ok) { haptic("error"); return toast("⚠️ " + out.error); }
+  haptic("success");
+  toast(out.msg);
+  load(true);
+};
+
+$("wrap").addEventListener("click", (e) => {
+  const td = e.target.closest("td");
+  if (td && !busy) openEditor(td);
+});
+$("shade").onclick = closeEditor;
+$("q").addEventListener("input", () => D && filter());
+$("ref").onclick = () => { closeEditor(); $("wrap").innerHTML = '<div id="msg"><div class="spin"></div>بحدّث…</div>'; load(); };
+function zoom(d) {
+  fs = Math.max(9, Math.min(20, fs + d));
+  document.documentElement.style.setProperty("--fs", fs + "px");
+  try { localStorage.setItem("sheet_fs", fs); } catch (e) {}
+}
+$("zi").onclick = () => zoom(1); $("zo").onclick = () => zoom(-1);
+if (tg && tg.BackButton) { tg.BackButton.onClick(() => (cur ? closeEditor() : tg.close())); tg.BackButton.show(); }
+load();
+</script>
+</body>
+</html>
