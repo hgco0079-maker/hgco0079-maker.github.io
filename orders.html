@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>أوامر العمل</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+  :root {
+    --bg: var(--tg-theme-bg-color, #ffffff);
+    --bg2: var(--tg-theme-secondary-bg-color, #f1f3f5);
+    --fg: var(--tg-theme-text-color, #1b2733);
+    --muted: var(--tg-theme-hint-color, #7a8794);
+    --accent: var(--tg-theme-button-color, #1f7a4d);
+    --accent-fg: var(--tg-theme-button-text-color, #ffffff);
+    --line: rgba(127,127,127,.25);
+    --soft: rgba(127,127,127,.12);
+    --red: #c23b3b; --amber: #d08a00; --green: #1d9a55; --gray: rgba(127,127,127,.28);
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; background: var(--bg); color: var(--fg); font-size: 15px;
+    font-family: -apple-system, "Segoe UI", Tahoma, "Noto Naskh Arabic", sans-serif; }
+  button, input { font-family: inherit; font-size: inherit; color: inherit; }
+  .hide { display: none !important; }
+  /* ---------- القايمة */
+  #top { position: sticky; top: 0; z-index: 5; background: var(--bg); padding: 10px 12px 6px; border-bottom: 1px solid var(--line); }
+  .row { display: flex; gap: 8px; align-items: center; }
+  #q { flex: 1; min-width: 0; height: 40px; border: 1px solid var(--line); border-radius: 12px; padding: 0 12px; background: var(--bg2); }
+  .ib { height: 40px; min-width: 40px; border: 0; border-radius: 12px; background: var(--bg2); padding: 0 10px; white-space: nowrap; }
+  #filters { display: flex; gap: 6px; overflow-x: auto; padding: 8px 0 2px; scrollbar-width: none; }
+  #filters::-webkit-scrollbar { display: none; }
+  .ft { flex: none; border: 1px solid var(--line); background: var(--bg); border-radius: 999px; padding: 6px 12px; font-size: 13px; }
+  .ft b { font-weight: 600; margin-inline-start: 4px; }
+  .ft.on { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); }
+  #list { padding: 8px 12px 90px; }
+  .card { border: 1px solid var(--line); border-radius: 14px; padding: 12px; margin-bottom: 10px; background: var(--bg); cursor: pointer; }
+  .card:active { background: var(--soft); }
+  .ch { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+  .wo { font-weight: 700; font-variant-numeric: tabular-nums; font-size: 16px; }
+  .sub { color: var(--muted); font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .bar { display: flex; gap: 4px; margin: 10px 0 6px; }
+  .bar span { flex: 1; height: 6px; border-radius: 3px; background: var(--gray); }
+  .bar span.d { background: var(--green); } .bar span.c { background: var(--amber); }
+  .nx { font-size: 13px; color: var(--muted); }
+  .nx.late { color: var(--red); font-weight: 600; }
+  .pend { color: var(--amber); font-size: 12px; }
+  #empty { text-align: center; color: var(--muted); padding: 40px 10px; }
+  /* ---------- صفحة الأمر */
+  #page { min-height: 100vh; }
+  #ph { position: sticky; top: 0; z-index: 5; background: var(--bg); padding: 10px 12px 8px; border-bottom: 1px solid var(--line); }
+  #pw { font-size: 18px; font-weight: 700; font-variant-numeric: tabular-nums; flex: 1; text-align: center; }
+  #ps { color: var(--muted); font-size: 13px; text-align: center; margin-top: 2px; }
+  #save { font-size: 12px; min-width: 70px; text-align: left; }
+  #save.ok { color: var(--green); } #save.w { color: var(--amber); } #save.e { color: var(--red); }
+  #next { margin: 10px 12px 0; border-radius: 12px; padding: 10px 12px; background: var(--soft); display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  #next button { border: 0; border-radius: 10px; background: var(--accent); color: var(--accent-fg); padding: 8px 14px; }
+  #pb { padding: 4px 12px 100px; }
+  .sec { margin-top: 18px; font-size: 13px; color: var(--muted); font-weight: 600; }
+  .fd { margin-top: 12px; scroll-margin-top: 120px; border-radius: 12px; }
+  .fd.flash { animation: fl 1.4s ease; }
+  @keyframes fl { 0%,60% { background: var(--soft); box-shadow: 0 0 0 6px var(--soft); } 100% { background: transparent; box-shadow: none; } }
+  .fl { font-size: 13px; color: var(--muted); margin-bottom: 6px; display: flex; gap: 6px; align-items: center; }
+  .fl .st { font-size: 11px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .cp { border: 1px solid var(--line); background: var(--bg); border-radius: 10px; padding: 9px 13px; min-height: 40px; }
+  .cp.on { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); }
+  .cp.clr { color: var(--muted); border-style: dashed; }
+  .tx { width: 100%; height: 42px; border: 1px solid var(--line); border-radius: 10px; padding: 0 12px; background: var(--bg2); }
+  .ro { padding: 10px 12px; border-radius: 10px; background: var(--bg2); color: var(--muted); }
+  #pf { position: fixed; bottom: 0; left: 0; right: 0; display: flex; gap: 8px; padding: 10px 12px calc(10px + env(safe-area-inset-bottom)); background: var(--bg); border-top: 1px solid var(--line); z-index: 6; }
+  #pf button { flex: 1; height: 44px; border: 0; border-radius: 12px; background: var(--bg2); }
+  #pf button:disabled { opacity: .35; }
+  /* ---------- رسالة تحت */
+  #toast { position: fixed; left: 12px; right: 12px; bottom: 72px; z-index: 9; background: #1f2a33; color: #fff; border-radius: 12px;
+    padding: 10px 14px; display: flex; gap: 10px; align-items: center; justify-content: space-between;
+    visibility: hidden; opacity: 0; transform: translateY(20px); transition: opacity .2s, transform .2s, visibility .2s; }
+  #toast.show { visibility: visible; opacity: 1; transform: none; }
+  #toast button { border: 0; background: transparent; color: #8fd3ff; font-weight: 600; }
+  #msg { text-align: center; color: var(--muted); padding: 50px 16px; }
+</style>
+</head>
+<body>
+<div id="listView">
+  <div id="top">
+    <div class="row">
+      <input id="q" type="search" placeholder="🔎 رقم الأمر أو الموقع أو الاستشاري" autocomplete="off">
+      <button class="ib" id="rf" aria-label="تحديث">↻</button>
+      <button class="ib" id="tbl">📋 الجدول</button>
+    </div>
+    <div id="filters"></div>
+  </div>
+  <div id="list"><div id="msg">⏳ بحمّل الأوامر…</div></div>
+</div>
+
+<div id="page" class="hide">
+  <div id="ph">
+    <div class="row">
+      <button class="ib" id="back" aria-label="رجوع">→</button>
+      <div id="pw"></div>
+      <div id="save"></div>
+    </div>
+    <div id="ps"></div>
+  </div>
+  <div id="next" class="hide"><span id="nt"></span><button id="ng">روح لها</button></div>
+  <div id="pb"></div>
+  <div id="pf"><button id="prev">→ السابق</button><button id="nxt">التالي ←</button></div>
+</div>
+
+<div id="toast"><span id="tt"></span><button id="tu">تراجع</button></div>
+
+<script>
+const tg = window.Telegram && window.Telegram.WebApp;
+if (tg) { tg.ready(); tg.expand(); try { tg.disableVerticalSwipes && tg.disableVerticalSwipes(); } catch (e) {} }
+const src = new URLSearchParams(location.search).get("src");
+const init = (tg && tg.initData) || "";
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s == null ? "" : s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const norm = (s) => String(s || "").replace(/[أإآ]/g, "ا").replace(/ى/g, "ي").replace(/ة/g, "ه").replace(/\s+/g, " ").trim();
+const toLatin = (s) => String(s || "").replace(/[٠-٩]/g, (d) => "٠١٢٣٤٥٦٧٨٩".indexOf(d));
+const haptic = (t) => { try { t === "tap" ? tg.HapticFeedback.selectionChanged() : tg.HapticFeedback.notificationOccurred(t); } catch (e) {} };
+const store = { get(k, d) { try { const v = localStorage.getItem("orders_" + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
+                set(k, v) { try { localStorage.setItem("orders_" + k, JSON.stringify(v)); } catch (e) {} } };
+
+let D = null, C = {}, view = [], cur = null, filter = store.get("filter", "all"), toastT = 0, lastCid = null;
+let Q = store.get("queue", []), pumping = false, retryMs = 0, saveState = "";
+
+// الأعمدة بالاسم (مش بالحرف) عشان لو اتنقلت في الشيت
+const NAMES = { exec: "حالة التنفيذ", note: "ملاحظات مختصرة", edit: "حالة التعديل", att: "حالة الارفاق", forms: "النماذج الخاصة",
+  rep: "التقارير الفنية", uds: "اعتماد UDS", a211: "اجراء 211", a155: "اجراء 155", cert: "شهادة الانجاز", dmg: "حالة ارجاع التالف",
+  loc: "الموقع", cons: "الاستشاري", type: "وصف النوع", code: "النوع" };
+const STAGES = [
+  { k: "edit", label: "التعديل", done: (v) => v === "تعديل نهائي" },
+  { k: "rep", label: "التقارير الفنية", done: (v) => v === "مرفق" || v === "لا يحتاج" },
+  { k: "uds", label: "اعتماد UDS", done: (v) => v === "معتمد UDS" },
+  { k: "a211", label: "إجراء 211", done: (v) => ["تم 211", "تم 222", "لا يحتاج مصفر"].includes(v) },
+  { k: "cert", label: "شهادة الإنجاز", done: (v) => v === "تم التأكيد" },
+];
+const SECTIONS = [
+  ["التنفيذ", ["exec", "note"]],
+  ["التعديل والتقارير", ["edit", "att", "forms", "rep"]],
+  ["الاعتماد والإجراءات", ["uds", "a211", "a155"]],
+  ["الشهادة والتالف", ["cert", "dmg"]],
+];
+const DMG_OPEN = ["ارجاع تالف", "معتمد ماليه", "مسلم ارجاع"];
+// أعمدة ليها قايمة في الشيت بس مش متسجلة في تعريف الجدول
+const FIXED_OPTS = { dmg: ["بدون تالف", "ارجاع تالف", "معتمد ماليه", "مسلم ارجاع", "تم الارجاع"] };
+const FILTERS = [
+  ["all", "الكل", () => true],
+  ["late", "متأخر", (r) => r.sla && r.sla.k === "o"],
+  ["uds", "مستني UDS", (r) => executed(r) && val(r, "uds") !== "معتمد UDS"],
+  ["cert", "الشهادة لسه", (r) => executed(r) && val(r, "cert") !== "تم التأكيد"],
+  ["dmg", "تالف مفتوح", (r) => DMG_OPEN.includes(val(r, "dmg"))],
+  ["notexec", "غير منفذ", (r) => !executed(r)],
+];
+
+function val(r, k) { return C[k] == null ? "" : String(r.v[C[k]] || "").trim(); }
+function executed(r) { return val(r, "exec") !== "غير منفذ"; }
+function rowOf(wo) { return D && D.rows.find((r) => r.wo === wo); }
+function progress(r) {
+  if (!executed(r)) return { bars: STAGES.map(() => ""), next: null, txt: "غير منفذ" };
+  let next = null;
+  const bars = STAGES.map((s) => {
+    if (C[s.k] == null) return "";
+    if (s.done(val(r, s.k))) return "d";
+    if (!next) { next = s; return "c"; }
+    return "";
+  });
+  return { bars, next, txt: next ? "الخطوة الجاية: " + next.label : "✅ خلص كل المراحل" };
+}
+
+async function api(body) {
+  const opt = { headers: { "X-Telegram-Init-Data": init } };
+  if (body) { opt.method = "POST"; opt.headers["Content-Type"] = "application/json"; opt.body = JSON.stringify(body); }
+  let r;
+  try { r = await fetch(src, opt); } catch (e) { const er = new Error("مش متصل"); er.net = true; throw er; }
+  if (!r.ok) { const er = new Error((await r.text()) || ("خطأ " + r.status)); er.http = r.status; throw er; }
+  return r.json();
+}
+
+// ---------------------------------------------------------------- تحميل
+async function load(keepPage) {
+  if (!src) return fail("افتح الصفحة من زرار 📋 في البوت.");
+  if (!init) return fail("الصفحة بتتفتح من جوه تليجرام بس.");
+  try { D = await api(); } catch (e) { return fail(e.net ? "مقدرتش أوصل للبوت. اتأكد إن الجهاز اللي عليه البوت شغال." : e.message); }
+  C = {};
+  for (const k in NAMES) {
+    const c = D.cols.find((c) => norm(c.name) === norm(NAMES[k]));
+    if (c) C[k] = c.i;
+  }
+  for (const k in FIXED_OPTS) {
+    const c = D.cols[C[k]];
+    if (c && c.kind !== "dropdown" && !c.locked) { c.kind = "dropdown"; c.options = FIXED_OPTS[k]; }
+  }
+  for (const it of Q) { const r = rowOf(it.wo); if (r) { r.v[it.i] = it.val; r.pend = (r.pend || 0) + 1; } }  // تعديلات لسه ماتحفظتش
+  renderFilters(); renderList();
+  if (keepPage && cur && rowOf(cur)) fillPage();
+  else if (D.focus && rowOf(D.focus) && !keepPage) openPage(D.focus);
+  pump();
+}
+function fail(t) { $("list").innerHTML = '<div id="msg">⚠️ ' + esc(t) + "</div>"; }
+
+// ---------------------------------------------------------------- القايمة
+function computeView() {
+  const q = norm(toLatin($("q").value)), f = (FILTERS.find((x) => x[0] === filter) || FILTERS[0])[2];
+  view = D.rows.filter((r) => f(r) && (!q || r.wo.includes(q.replace(/\D/g, "") || "~") ||
+    [val(r, "loc"), val(r, "cons"), val(r, "note"), val(r, "type")].some((x) => norm(x).includes(q))));
+}
+function renderFilters() {
+  $("filters").innerHTML = FILTERS.map(([k, n, f]) =>
+    `<button class="ft ${k === filter ? "on" : ""}" data-f="${k}"><bdi>${n}</bdi> <b><bdi>${D.rows.filter(f).length}</bdi></b></button>`).join("");
+}
+function cardHtml(r) {
+  const p = progress(r), late = r.sla && r.sla.k === "o";
+  return `<div class="card" data-wo="${r.wo}">
+    <div class="ch"><span class="wo">${r.wo}</span><span class="sub">${esc([val(r, "type"), val(r, "loc")].filter(Boolean).join(" · "))}</span></div>
+    <div class="bar">${p.bars.map((b) => `<span class="${b}"></span>`).join("")}</div>
+    <div class="ch"><span class="nx ${late ? "late" : ""}">${late ? "متأخر · " : ""}${esc(p.txt)}</span>${r.pend ? '<span class="pend">⏳ بيتحفظ</span>' : ""}</div>
+  </div>`;
+}
+function renderList() {
+  if (!D) return;
+  computeView();
+  $("list").innerHTML = view.length ? view.map(cardHtml).join("") : '<div id="empty">مفيش أوامر بالشكل ده.</div>';
+}
+function refreshCard(wo) {
+  const el = $("list").querySelector(`.card[data-wo="${wo}"]`), r = rowOf(wo);
+  if (el && r) el.outerHTML = cardHtml(r);
+  renderFilters();
+}
+$("filters").onclick = (e) => { const b = e.target.closest(".ft"); if (!b) return; filter = b.dataset.f; store.set("filter", filter); haptic("tap"); renderFilters(); renderList(); scrollTo(0, 0); };
+$("q").oninput = () => renderList();
+$("list").onclick = (e) => { const c = e.target.closest(".card"); if (c) openPage(c.dataset.wo); };
+$("rf").onclick = () => { $("list").innerHTML = '<div id="msg">⏳ بحدّث…</div>'; load(false); };
+$("tbl").onclick = () => { location.href = "sheet.html?src=" + encodeURIComponent(src); };
+
+// ---------------------------------------------------------------- صفحة الأمر
+let listY = 0;
+function openPage(wo) {
+  listY = scrollY; cur = wo;
+  $("listView").classList.add("hide"); $("page").classList.remove("hide");
+  fillPage(); scrollTo(0, 0);
+  if (tg && tg.BackButton) tg.BackButton.show();
+}
+function closePage() {
+  $("page").classList.add("hide"); $("listView").classList.remove("hide");
+  const w = cur; cur = null; renderList(); scrollTo(0, listY);
+  const el = $("list").querySelector(`.card[data-wo="${w}"]`); if (el) el.scrollIntoView({ block: "center" });
+  if (tg && tg.BackButton) tg.BackButton.hide();
+}
+if (tg && tg.BackButton) tg.BackButton.onClick(() => closePage());
+$("back").onclick = closePage;
+
+function fieldHtml(c, r) {
+  const v = String(r.v[c.i] || "");
+  const pend = Q.some((x) => x.wo === r.wo && x.i === c.i);
+  let body;
+  if (c.locked) body = `<div class="ro">${esc(v) || "—"}</div>`;
+  else if (c.kind === "dropdown") {
+    const opts = c.options.slice();
+    if (v && !opts.includes(v)) opts.push(v);
+    body = `<div class="chips">${opts.map((o) => `<button class="cp ${o === v ? "on" : ""}" data-v="${esc(o)}">${esc(o)}</button>`).join("")}` +
+      (v ? `<button class="cp clr" data-v="">فاضي</button>` : "") + "</div>";
+  } else if (c.kind === "date") {
+    const m = toLatin(v).match(/(\d{4})\D(\d{1,2})\D(\d{1,2})/);
+    const iso = m ? `${m[1]}-${m[2].padStart(2, "0")}-${m[3].padStart(2, "0")}` : "";
+    body = `<input class="tx" type="date" value="${iso}">`;
+  } else {
+    const sug = (D.suggest && D.suggest[c.i]) || [];
+    body = `<input class="tx" type="text" value="${esc(v)}" ${c.kind === "money" ? 'inputmode="decimal"' : ""} list="dl${c.i}" enterkeyhint="done">` +
+      (sug.length ? `<datalist id="dl${c.i}">${sug.map((s) => `<option value="${esc(s)}">`).join("")}</datalist>` : "");
+  }
+  return `<div class="fd" data-i="${c.i}"><div class="fl">${esc(c.name)}${pend ? '<span class="st pend">⏳</span>' : ""}</div>${body}</div>`;
+}
+function fillPage() {
+  const r = rowOf(cur); if (!r) return closePage();
+  const k = view.findIndex((x) => x.wo === cur), p = progress(r);
+  $("pw").textContent = cur;
+  $("ps").textContent = [val(r, "type"), val(r, "loc"), val(r, "cons")].filter(Boolean).join(" · ") +
+    (r.sla && r.sla.t ? " · " + r.sla.t : "") + (k >= 0 ? ` · ${k + 1} من ${view.length}` : "");
+  $("prev").disabled = k <= 0; $("nxt").disabled = k < 0 || k >= view.length - 1;
+  $("next").classList.toggle("hide", !p.next);
+  if (p.next) { $("nt").textContent = "الخطوة الجاية: " + p.next.label; $("ng").dataset.i = C[p.next.k]; }
+  const used = new Set([0]);
+  let html = "";
+  for (const [title, keys] of SECTIONS) {
+    const cols = keys.map((k) => D.cols[C[k]]).filter(Boolean);
+    if (!cols.length) continue;
+    cols.forEach((c) => used.add(c.i));
+    html += `<div class="sec">${title}</div>` + cols.map((c) => fieldHtml(c, r)).join("");
+  }
+  const rest = D.cols.filter((c) => !used.has(c.i));
+  if (rest.length) html += `<div class="sec">بيانات الأمر</div>` + rest.map((c) => fieldHtml(c, r)).join("");
+  $("pb").innerHTML = html;
+  paintSave();
+}
+function updateField(i) {
+  // نحدّث الخانة دي بس (لو إنت بتكتب في خانة تانية ماتتمسحش)
+  const r = rowOf(cur), el = $("pb").querySelector(`.fd[data-i="${i}"]`), c = D.cols[i];
+  if (!r || !el || !c) return;
+  const a = document.activeElement;
+  if (!(a && a.tagName === "INPUT" && el.contains(a))) el.outerHTML = fieldHtml(c, r);
+  const p = progress(r);
+  $("next").classList.toggle("hide", !p.next);
+  if (p.next) { $("nt").textContent = "الخطوة الجاية: " + p.next.label; $("ng").dataset.i = C[p.next.k]; }
+  paintSave();
+}
+function step(d) {
+  const k = view.findIndex((x) => x.wo === cur);
+  if (view[k + d]) { cur = view[k + d].wo; haptic("tap"); fillPage(); scrollTo(0, 0); }
+}
+$("prev").onclick = () => step(-1);
+$("nxt").onclick = () => step(1);
+$("ng").onclick = () => {
+  const el = $("pb").querySelector(`.fd[data-i="${$("ng").dataset.i}"]`);
+  if (el) { el.scrollIntoView({ behavior: "smooth", block: "center" }); el.classList.remove("flash"); void el.offsetWidth; el.classList.add("flash"); }
+};
+// سحب يمين/شمال = الأمر اللي قبله/بعده
+let sx = 0, sy = 0;
+$("pb").addEventListener("touchstart", (e) => { sx = e.touches[0].clientX; sy = e.touches[0].clientY; }, { passive: true });
+$("pb").addEventListener("touchend", (e) => {
+  const dx = e.changedTouches[0].clientX - sx, dy = e.changedTouches[0].clientY - sy;
+  if (Math.abs(dx) > 80 && Math.abs(dx) > Math.abs(dy) * 2) step(dx > 0 ? 1 : -1);
+}, { passive: true });
+
+$("pb").onclick = (e) => {
+  const b = e.target.closest(".cp"); if (!b) return;
+  const i = +b.closest(".fd").dataset.i;
+  if (b.classList.contains("on")) return;
+  haptic("tap");
+  b.closest(".chips").querySelectorAll(".cp").forEach((x) => x.classList.toggle("on", x === b && !x.classList.contains("clr")));
+  commit(cur, i, b.dataset.v);
+};
+$("pb").addEventListener("change", (e) => {
+  const inp = e.target.closest(".tx"); if (!inp) return;
+  const i = +inp.closest(".fd").dataset.i;
+  let v = inp.value.trim();
+  if (inp.type === "date" && v) v = v.replace(/-/g, "/");
+  commit(cur, i, v);
+});
+$("pb").addEventListener("keydown", (e) => { if (e.key === "Enter" && e.target.classList.contains("tx")) e.target.blur(); });
+
+// ---------------------------------------------------------------- الحفظ: بيظهر فوراً ويتحفظ في الخلفية
+function commit(wo, i, value) {
+  const r = rowOf(wo); if (!r) return;
+  const old = String(r.v[i] || "");
+  if (old === value) return;
+  r.v[i] = value; r.pend = (r.pend || 0) + 1;
+  Q.push({ wo, i, val: value, old });
+  store.set("queue", Q);
+  refreshCard(wo);
+  if (cur === wo) { const p = progress(r); $("next").classList.toggle("hide", !p.next); if (p.next) { $("nt").textContent = "الخطوة الجاية: " + p.next.label; $("ng").dataset.i = C[p.next.k]; } }
+  setSave("w"); pump();
+}
+async function pump() {
+  if (pumping || !Q.length) return paintSave();
+  pumping = true;
+  while (Q.length) {
+    const it = Q[0], r = rowOf(it.wo), name = (D.cols[it.i] || {}).name || "";
+    setSave("w");
+    let out;
+    try { out = await api({ wo: it.wo, i: it.i, value: it.val, old: it.old }); retryMs = 0; }
+    catch (e) {
+      if (e.net) {  // مفيش نت أو الجهاز مقفول: نستنى ونجرب تاني، والتعديل محفوظ عندك
+        setSave("e"); retryMs = Math.min(30000, (retryMs || 1500) * 2);
+        pumping = false; setTimeout(pump, retryMs); return;
+      }
+      out = { ok: false, error: e.http === 403 ? "الرابط انتهى. اقفل الصفحة وافتحها تاني من البوت، والتعديلات هتتحفظ لوحدها." : e.message };
+      if (e.http === 403) { setSave("e"); pumping = false; toast("⚠️ " + out.error); return; }
+    }
+    Q.shift(); store.set("queue", Q);
+    if (r) r.pend = Math.max(0, (r.pend || 1) - 1);
+    const later = Q.some((x) => x.wo === it.wo && x.i === it.i);
+    if (out.ok) {
+      if (r && !later) r.v[it.i] = out.value;
+      lastCid = out.cid;
+      toast(`✅ ${name}: ${out.value || "فاضي"}`, true);
+    } else {
+      haptic("error");
+      if (r && !later) r.v[it.i] = out.conflict ? out.value : it.old;
+      toast("⚠️ " + (out.error || "مااتحفظش"));
+    }
+    if (r) { refreshCard(it.wo); if (cur === it.wo) updateField(it.i); }
+  }
+  pumping = false; paintSave();
+}
+function setSave(s) { saveState = s; paintSave(); }
+function paintSave() {
+  const el = $("save"), n = Q.length;
+  if (!n) { el.className = "ok"; el.textContent = saveState ? "✓ اتحفظ" : ""; return; }
+  el.className = saveState === "e" ? "e" : "w";
+  el.textContent = saveState === "e" ? `⚠️ مش متصل (${n})` : `⏳ بيتحفظ (${n})`;
+}
+function toast(t, undo) {
+  $("tt").textContent = t;
+  $("tu").style.display = undo && lastCid ? "" : "none";
+  $("toast").classList.add("show");
+  clearTimeout(toastT);
+  toastT = setTimeout(() => $("toast").classList.remove("show"), 5000);
+}
+$("tu").onclick = async () => {
+  if (!lastCid) return;
+  const id = lastCid; lastCid = null;
+  $("tt").textContent = "⏳ بتراجع…"; $("tu").style.display = "none";
+  let out;
+  try { out = await api({ undo: id }); } catch (e) { out = { ok: false, error: e.message }; }
+  if (!out.ok) { haptic("error"); return toast("⚠️ " + out.error); }
+  haptic("success"); toast(out.msg); load(true);
+};
+addEventListener("online", () => { retryMs = 0; pump(); });
+
+load(false);
+</script>
+</body>
+</html>
