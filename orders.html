@@ -111,7 +111,15 @@
 <script>
 const tg = window.Telegram && window.Telegram.WebApp;
 if (tg) { tg.ready(); tg.expand(); try { tg.disableVerticalSwipes && tg.disableVerticalSwipes(); } catch (e) {} }
-const src = new URLSearchParams(location.search).get("src");
+// 🔒 البيانات بتيجي من سيرفر البوت بس: النفق المؤقت أو عنوان DeltaX
+function botSrc(s) {
+  try {
+    const u = new URL(s);
+    if (u.protocol === "https:" && !u.port && !u.username && (/^[a-z0-9-]+\.trycloudflare\.com$/.test(u.hostname) || u.hostname === "deltax-app.duckdns.org")) return u.href;
+  } catch (e) { /* عنوان مش سليم */ }
+  return "";
+}
+const src = botSrc(new URLSearchParams(location.search).get("src"));
 const init = (tg && tg.initData) || "";
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s == null ? "" : s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -211,8 +219,8 @@ function renderFilters() {
 }
 function cardHtml(r) {
   const p = progress(r), late = r.sla && r.sla.k === "o";
-  return `<div class="card" data-wo="${r.wo}">
-    <div class="ch"><span class="wo">${r.wo}</span><span class="sub">${esc([val(r, "type"), val(r, "loc")].filter(Boolean).join(" · "))}</span></div>
+  return `<div class="card" data-wo="${esc(r.wo)}">
+    <div class="ch"><span class="wo">${esc(r.wo)}</span><span class="sub">${esc([val(r, "type"), val(r, "loc")].filter(Boolean).join(" · "))}</span></div>
     <div class="bar">${p.bars.map((b) => `<span class="${b}"></span>`).join("")}</div>
     <div class="ch"><span class="nx ${late ? "late" : ""}">${late ? "متأخر · " : ""}${esc(p.txt)}</span>${r.pend ? '<span class="pend">⏳ بيتحفظ</span>' : ""}</div>
   </div>`;
@@ -266,10 +274,10 @@ function fieldHtml(c, r) {
     body = `<input class="tx" type="date" value="${iso}">`;
   } else {
     const sug = (D.suggest && D.suggest[c.i]) || [];
-    body = `<input class="tx" type="text" value="${esc(v)}" ${c.kind === "money" ? 'inputmode="decimal"' : ""} list="dl${c.i}" enterkeyhint="done">` +
-      (sug.length ? `<datalist id="dl${c.i}">${sug.map((s) => `<option value="${esc(s)}">`).join("")}</datalist>` : "");
+    body = `<input class="tx" type="text" value="${esc(v)}" ${c.kind === "money" ? 'inputmode="decimal"' : ""} list="dl${esc(c.i)}" enterkeyhint="done">` +
+      (sug.length ? `<datalist id="dl${esc(c.i)}">${sug.map((s) => `<option value="${esc(s)}">`).join("")}</datalist>` : "");
   }
-  return `<div class="fd" data-i="${c.i}"><div class="fl">${esc(c.name)}${pend ? '<span class="st pend">⏳</span>' : ""}</div>${body}</div>`;
+  return `<div class="fd" data-i="${esc(c.i)}"><div class="fl">${esc(c.name)}${pend ? '<span class="st pend">⏳</span>' : ""}</div>${body}</div>`;
 }
 function fillPage() {
   const r = rowOf(cur); if (!r) return closePage();

@@ -57,14 +57,22 @@ if (tg) {
   try { tg.disableVerticalSwipes && tg.disableVerticalSwipes(); } catch (e) {}  // السكرول لتحت مايقفلش العارض
 }
 const q = new URLSearchParams(location.search);
-const src = q.get("src"), name = q.get("name") || "ملف";
+// 🔒 البيانات بتيجي من سيرفر البوت بس: النفق المؤقت أو عنوان DeltaX
+function botSrc(s) {
+  try {
+    const u = new URL(s);
+    if (u.protocol === "https:" && !u.port && !u.username && (/^[a-z0-9-]+\.trycloudflare\.com$/.test(u.hostname) || u.hostname === "deltax-app.duckdns.org")) return u.href;
+  } catch (e) { /* عنوان مش سليم */ }
+  return "";
+}
+const src = botSrc(q.get("src")), name = q.get("name") || "ملف";
 const $ = (id) => document.getElementById(id);
 $("name").textContent = name;
 document.title = name;
 const wrap = $("wrap"), pagesEl = $("pages"), msg = $("msg");
 let zoom = 1, kind = "", pdf = null, img = null, rendered = new Map(), observer = null, baseW = 0;
 
-function fail(t) { msg.innerHTML = "⚠️ " + t; msg.style.display = "block"; }
+function fail(t) { msg.textContent = "⚠️ " + t; msg.style.display = "block"; }
 function fitWidth() { return Math.min(wrap.clientWidth - 16, 1100); }
 
 const init = (tg && tg.initData) || "";
