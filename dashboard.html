@@ -66,7 +66,15 @@
 <script>
 const tg = window.Telegram && window.Telegram.WebApp;
 if (tg) { tg.ready(); tg.expand(); try { tg.disableVerticalSwipes && tg.disableVerticalSwipes(); } catch (e) {} }
-const src = new URLSearchParams(location.search).get("src");
+// 🔒 البيانات بتيجي من سيرفر البوت بس: النفق المؤقت أو عنوان DeltaX
+function botSrc(s) {
+  try {
+    const u = new URL(s);
+    if (u.protocol === "https:" && !u.port && !u.username && (/^[a-z0-9-]+\.trycloudflare\.com$/.test(u.hostname) || u.hostname === "deltax-app.duckdns.org")) return u.href;
+  } catch (e) { /* عنوان مش سليم */ }
+  return "";
+}
+const src = botSrc(new URLSearchParams(location.search).get("src"));
 const init = (tg && tg.initData) || "";
 const $ = (id) => document.getElementById(id);
 const C = { green: "#2e9d5b", amber: "#e3a008", red: "#d64545", blue: "#2f6db3", grey: "#9aa5b1", purple: "#7b5ea7", teal: "#1f9aa5" };
@@ -129,7 +137,7 @@ function render(d) {
   if (d.targets && d.targets.length) {
     $("tgCard").classList.remove("hide");
     $("tgBars").innerHTML = d.targets.map((t) => `
-      <div class="row"><b>مستهدف ${t.year}</b><span>منتهي ${t.closed} من ${t.n} · منفذ ${t.executed}${t.days_left != null ? " · فاضل " + t.days_left + " يوم" : ""}</span></div>
+      <div class="row"><b>مستهدف ${esc(t.year)}</b><span>منتهي ${esc(t.closed)} من ${esc(t.n)} · منفذ ${esc(t.executed)}${t.days_left != null ? " · فاضل " + esc(t.days_left) + " يوم" : ""}</span></div>
       <div class="bar"><i style="width:${t.n ? t.closed * 100 / t.n : 0}%"></i></div>`).join("");
     const t0 = d.targets[0];
     chart("cIfada", { type: "bar",
@@ -160,7 +168,7 @@ function render(d) {
 
   $("late").innerHTML = d.sla.top.length
     ? "<tr><th>أمر العمل</th><th>الموقع</th><th>الاستشاري</th><th>التأخير</th></tr>" +
-      d.sla.top.map((t) => `<tr><td><code>${esc(t.wo)}</code></td><td>${esc(t.loc)}</td><td>${esc(t.cons)}</td><td class="late">${t.late} يوم</td></tr>`).join("")
+      d.sla.top.map((t) => `<tr><td><code>${esc(t.wo)}</code></td><td>${esc(t.loc)}</td><td>${esc(t.cons)}</td><td class="late">${esc(t.late)} يوم</td></tr>`).join("")
     : "<tr><td>✅ مفيش أوامر متجاوزة المدة.</td></tr>";
 }
 

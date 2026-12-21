@@ -160,7 +160,15 @@
 <script>
 const tg = window.Telegram && window.Telegram.WebApp;
 if (tg) { tg.ready(); tg.expand(); try { tg.disableVerticalSwipes && tg.disableVerticalSwipes(); } catch (e) {} }
-const src = new URLSearchParams(location.search).get("src");
+// 🔒 البيانات بتيجي من سيرفر البوت بس: النفق المؤقت أو عنوان DeltaX
+function botSrc(s) {
+  try {
+    const u = new URL(s);
+    if (u.protocol === "https:" && !u.port && !u.username && (/^[a-z0-9-]+\.trycloudflare\.com$/.test(u.hostname) || u.hostname === "deltax-app.duckdns.org")) return u.href;
+  } catch (e) { /* عنوان مش سليم */ }
+  return "";
+}
+const src = botSrc(new URLSearchParams(location.search).get("src"));
 const init = (tg && tg.initData) || "";
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s == null ? "" : s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -231,11 +239,11 @@ const slaText = (s) => !s ? "" : s.k === "o" ? `🔴 متأخر ${-s.left} يو�
 // ---------------------------------------------------------------- الجدول
 function cellHtml(c, v) {
   const cls = [c.locked ? "lock" : "", v ? "" : "empty", c.kind === "dropdown" && !c.locked ? "dd" : "", c.kind === "dropdown" ? tone(v) : ""].join(" ").trim();
-  return `<td class="${cls}" data-i="${c.i}">${esc(v)}</td>`;
+  return `<td class="${cls}" data-i="${esc(c.i)}">${esc(v)}</td>`;
 }
 function c0Html(r) {
   const s = r.sla || {}, k = s.k === "o" || s.k === "w" ? s.k : "", lt = slaText(s);
-  return `<td class="c0 ${k}" data-i="0">${esc(r.v[0])}<small class="${k}">صف ${r.r}${lt ? " · " + lt : ""}</small></td>`;
+  return `<td class="c0 ${k}" data-i="0">${esc(r.v[0])}<small class="${k}">صف ${esc(r.r)}${lt ? " · " + esc(lt) : ""}</small></td>`;
 }
 function computeView() {
   const q = $("q").value.trim().toLowerCase();
@@ -258,11 +266,11 @@ function render() {
   computeView();
   const cols = D.cols.filter((c) => !c.i || !hidden.has(c.i));
   const mark = (c) => (sort && sort.i === c.i ? (sort.dir > 0 ? " ↑" : " ↓") : "") + (filters[c.i] ? " ⏷" : "");
-  let h = '<table><thead><tr class="let">' + cols.map((c) => `<th class="${c.i ? "" : "c0"}">${c.letter}</th>`).join("") + "</tr>";
-  h += '<tr class="nam">' + cols.map((c) => `<th class="${c.i ? "" : "c0"} ${sort && sort.i === c.i || filters[c.i] ? "act" : ""}" data-i="${c.i}">${esc(c.name)}${mark(c)}</th>`).join("") + "</tr></thead><tbody>";
+  let h = '<table><thead><tr class="let">' + cols.map((c) => `<th class="${c.i ? "" : "c0"}">${esc(c.letter)}</th>`).join("") + "</tr>";
+  h += '<tr class="nam">' + cols.map((c) => `<th class="${c.i ? "" : "c0"} ${sort && sort.i === c.i || filters[c.i] ? "act" : ""}" data-i="${esc(c.i)}">${esc(c.name)}${mark(c)}</th>`).join("") + "</tr></thead><tbody>";
   for (const r of view) {
     const cls = [r.wo === D.focus ? "focus" : "", picked.has(r.wo) ? "picked" : ""].join(" ").trim();
-    h += `<tr data-wo="${r.wo}" class="${cls}">${c0Html(r)}` + cols.slice(1).map((c) => cellHtml(c, r.v[c.i])).join("") + "</tr>";
+    h += `<tr data-wo="${esc(r.wo)}" class="${cls}">${c0Html(r)}` + cols.slice(1).map((c) => cellHtml(c, r.v[c.i])).join("") + "</tr>";
   }
   if (!view.length) h += `<tr><td class="c0">—</td><td colspan="${cols.length - 1}" style="color:var(--muted)">مفيش أوامر بالفلتر ده.</td></tr>`;
   $("wrap").innerHTML = h + "</tbody></table>";
@@ -316,7 +324,7 @@ function columnMenu(i) {
   const cur = new Set(filters[i] || vals);
   const asc = c.kind === "date" ? "📅 الأقدم الأول" : c.kind === "money" ? "💰 الأقل الأول" : "↑ من أ لـ ي";
   const desc = c.kind === "date" ? "📅 الأحدث الأول" : c.kind === "money" ? "💰 الأكبر الأول" : "↓ من ي لـ أ";
-  openSheet(`<div class="eh">عمود ${c.letter}</div><div class="en">${esc(c.name)}</div>
+  openSheet(`<div class="eh">عمود ${esc(c.letter)}</div><div class="en">${esc(c.name)}</div>
     <div class="row" style="margin:6px 0 10px"><button class="btn" id="sa">${asc}</button><button class="btn" id="sd">${desc}</button></div>
     ${vals.length > 10 ? '<input class="inp" id="fq" placeholder="🔎 دوّر في القيم" style="height:38px;margin-bottom:8px">' : ""}
     <div class="row" style="margin:0 0 8px"><button class="btn" id="fa">☑️ الكل</button><button class="btn" id="fz">⬜ ولا حاجة</button>${i ? '<button class="btn" id="fhide">🙈 اخفيه</button>' : ""}</div>
@@ -337,7 +345,7 @@ function columnMenu(i) {
 // الأعمدة الظاهرة
 function columnsPanel() {
   openSheet(`<div class="en">👁️ الأعمدة الظاهرة</div><div class="eo">شيل علامة أي عمود مش محتاجه. اختيارك بيتحفظ.</div>
-    <div id="cv">${D.cols.slice(1).map((c) => `<button class="opt" data-i="${c.i}"><span class="ck">${hidden.has(c.i) ? "⬜" : "☑️"}</span>${c.letter} · ${esc(c.name)}</button>`).join("")}</div>
+    <div id="cv">${D.cols.slice(1).map((c) => `<button class="opt" data-i="${esc(c.i)}"><span class="ck">${hidden.has(c.i) ? "⬜" : "☑️"}</span>${esc(c.letter)} · ${esc(c.name)}</button>`).join("")}</div>
     <div class="row"><button class="btn" id="cs">☑️ اظهر الكل</button><button class="btn p" id="cok">✔️ تمام</button></div>`);
   $("cv").onclick = (e) => {
     const b = e.target.closest(".opt"); if (!b) return;
@@ -358,7 +366,7 @@ function openEditor(wos, i, td) {
   document.querySelectorAll("td.on").forEach((x) => x.classList.remove("on"));
   if (td) td.classList.add("on");
   ed = { wos, i, c, old: many ? null : v };
-  const head = many ? `☑️ ${wos.length} أوامر · عمود ${c.letter}` : `أمر العمل ${wos[0]} · صف ${r.r} · عمود ${c.letter}`;
+  const head = many ? `☑️ ${wos.length} أوامر · عمود ${esc(c.letter)}` : `أمر العمل ${esc(wos[0])} · صف ${esc(r.r)} · عمود ${esc(c.letter)}`;
   const now = many ? (vs.length === 1 ? "كلهم دلوقتي: " + (v || "فاضي") : "القيم دلوقتي مختلفة") : "دلوقتي: " + (v || "فاضي");
   let body;
   if (c.kind === "dropdown") {
@@ -465,7 +473,7 @@ function fillForm() {
   $("fp").disabled = k <= 0; $("fn").disabled = k < 0 || k >= view.length - 1;
   $("fb").innerHTML = D.cols.slice(1).map((c) => {
     const v = r.v[c.i] || "";
-    return `<button class="fl ${c.locked ? "lock" : ""}" data-i="${c.i}"><div class="k">${c.letter} · ${esc(c.name)}${c.kind === "dropdown" ? " ▾" : c.kind === "date" ? " 📅" : ""}</div><div class="v ${c.kind === "dropdown" ? tone(v) : ""}">${esc(v)}</div></button>`;
+    return `<button class="fl ${c.locked ? "lock" : ""}" data-i="${esc(c.i)}"><div class="k">${esc(c.letter)} · ${esc(c.name)}${c.kind === "dropdown" ? " ▾" : c.kind === "date" ? " 📅" : ""}</div><div class="v ${c.kind === "dropdown" ? tone(v) : ""}">${esc(v)}</div></button>`;
   }).join("");
 }
 $("fb").onclick = (e) => { const b = e.target.closest(".fl"); if (b && !busy) openEditor([formWo], +b.dataset.i); };
@@ -492,7 +500,7 @@ $("bx").onclick = () => setSelecting(false);
 $("ball").onclick = () => { const all = view.every((r) => picked.has(r.wo)); view.forEach((r) => all ? picked.delete(r.wo) : picked.add(r.wo)); render(); updBulk(); };
 $("bed").onclick = () => {
   openSheet(`<div class="en">✏️ عدّل أنهي عمود لـ ${picked.size} أمر؟</div><div class="eo">هتختار القيمة بعد كده، وتقدر تتراجع.</div>
-    ${D.cols.slice(1).filter((c) => !c.locked).map((c) => `<button class="opt" data-i="${c.i}">${c.letter} · ${esc(c.name)}${c.kind === "dropdown" ? " ▾" : ""}</button>`).join("")}`);
+    ${D.cols.slice(1).filter((c) => !c.locked).map((c) => `<button class="opt" data-i="${esc(c.i)}">${esc(c.letter)} · ${esc(c.name)}${c.kind === "dropdown" ? " ▾" : ""}</button>`).join("")}`);
   $("sb").querySelectorAll(".opt").forEach((b) => b.onclick = () => openEditor([...picked], +b.dataset.i));
 };
 
