@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<title>الدخول إلى مجتمع DeltaX</title>
+<link rel="icon" href="icon.png">
+<style>
+body{margin:0;font-family:system-ui,sans-serif;background:#0A2A47;color:#fff;min-height:100vh;display:flex;align-items:center;justify-content:center}
+main{background:#fff;color:#0A2A47;border-radius:24px;padding:28px 22px;max-width:360px;width:88%;text-align:center}
+h1{font-size:22px;margin:0 0 6px}h1 b{color:#38BDF8}
+.m{line-height:1.8;color:#3F5B73;margin:16px 0 0}
+#btn{display:flex;justify-content:center;margin-top:18px;min-height:44px}
+.links{margin-top:18px;font-size:13px}.links a{color:#3F5B73}
+</style>
+</head>
+<body>
+<main>
+  <h1>Delta<b>X</b> · مجتمع المقاولين</h1>
+  <div id="btn"></div>
+  <p class="m" id="msg">اختر حسابك في جوجل للدخول إلى مجتمع المقاولين.</p>
+  <form id="f" method="post" action="https://deltax-app.duckdns.org/app/v1/community/google/done" hidden>
+    <input type="hidden" name="state" id="st"><input type="hidden" name="credential" id="cr">
+  </form>
+  <p class="links"><a href="privacy.html">سياسة الخصوصية</a> · <a href="terms.html">الشروط</a></p>
+</main>
+<script>
+(function () {
+  // البيانات جاية من خادم DeltaX بعد # (مابتتبعتش لأي سيرفر)، وبنمسحها من شريط العنوان
+  var p = new URLSearchParams(location.hash.slice(1)), s = p.get("s") || "", n = p.get("n") || "", c = p.get("c") || "";
+  if (location.hash) history.replaceState(null, "", location.pathname);
+  var msg = document.getElementById("msg");
+  if (!/^[\w-]{10,64}$/.test(s) || !/^[\w-]{10,64}$/.test(n) || !/^\d+-[a-z0-9]+\.apps\.googleusercontent\.com$/.test(c)) {
+    msg.textContent = "الرابط غير مكتمل. ارجع إلى تطبيق DeltaX واضغط «الدخول بحساب جوجل» مرة أخرى.";
+    return;
+  }
+  window.dxInit = function () {
+    google.accounts.id.initialize({
+      client_id: c, nonce: n, auto_select: false, itp_support: true,
+      callback: function (r) {
+        msg.textContent = "جارٍ التحقق…";
+        document.getElementById("st").value = s;
+        document.getElementById("cr").value = r.credential;
+        document.getElementById("f").submit();
+      }
+    });
+    google.accounts.id.renderButton(document.getElementById("btn"),
+      {type: "standard", size: "large", text: "continue_with", shape: "pill", locale: "ar"});
+  };
+  var g = document.createElement("script");
+  g.src = "https://accounts.google.com/gsi/client"; g.async = true; g.onload = window.dxInit;
+  g.onerror = function () { msg.textContent = "تعذّر تحميل زر جوجل. تأكد من الاتصال وحاول مرة أخرى."; };
+  document.head.appendChild(g);
+})();
+</script>
+</body>
+</html>

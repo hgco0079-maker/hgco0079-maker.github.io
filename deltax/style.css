@@ -1,0 +1,33 @@
+:root{--navy:#0A2A47;--ink:#0B3B66;--sky:#38BDF8;--bolt:#F5B700;--paper:#F4F8FB;--muted:#4A6378;--line:#D6E2EC}
+*{box-sizing:border-box}
+body{margin:0;font-family:"Segoe UI",Tahoma,system-ui,sans-serif;background:var(--paper);color:var(--navy);line-height:1.85}
+a{color:var(--ink)}
+a:focus-visible,button:focus-visible{outline:3px solid var(--sky);outline-offset:3px;border-radius:6px}
+header{background:var(--navy);color:#fff}
+.bar{max-width:880px;margin:0 auto;padding:14px 20px;display:flex;align-items:center;gap:12px}
+.bar img{width:40px;height:40px;border-radius:10px}
+.brand{font-size:22px;font-weight:800;letter-spacing:.5px;color:#fff;text-decoration:none}
+.brand b{color:var(--sky)}
+nav{margin-inline-start:auto;display:flex;gap:18px;font-size:15px}
+nav a{color:#CFE3F2;text-decoration:none}
+nav a:hover{color:#fff}
+main{max-width:880px;margin:0 auto;padding:28px 20px 56px}
+.hero{background:var(--navy);color:#fff}
+.hero .in{max-width:880px;margin:0 auto;padding:36px 20px 44px;display:grid;grid-template-columns:1fr auto;gap:24px;align-items:center}
+.hero h1{font-size:34px;line-height:1.35;margin:0 0 10px}
+.hero p{color:#CFE3F2;font-size:18px;margin:0 0 22px;max-width:52ch}
+.hero img{width:150px;height:150px;border-radius:34px}
+.btn{display:inline-block;background:var(--bolt);color:var(--navy);font-weight:800;padding:12px 22px;border-radius:12px;text-decoration:none}
+.btn.alt{background:transparent;color:#fff;border:1.5px solid #5B7C99;margin-inline-start:8px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:28px;margin-top:8px}
+h2{font-size:22px;margin:32px 0 8px;color:var(--ink)}
+h3{font-size:18px;margin:22px 0 4px}
+ul{padding-inline-start:22px;margin:6px 0}
+li{margin:4px 0}
+.note{color:var(--muted);font-size:15px}
+.doc h1{font-size:28px;margin:0 0 4px}
+.doc p,.doc li{max-width:72ch}
+footer{border-top:1px solid var(--line);color:var(--muted);font-size:14px}
+footer .in{max-width:880px;margin:0 auto;padding:18px 20px;display:flex;gap:18px;flex-wrap:wrap}
+[dir=ltr]{unicode-bidi:isolate}
+@media (max-width:640px){.hero .in{grid-template-columns:1fr}.hero img{display:none}.btn.alt{margin:10px 0 0}.two{grid-template-columns:1fr}.hero h1{font-size:28px}nav{gap:12px;font-size:14px}}
